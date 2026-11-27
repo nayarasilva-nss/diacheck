@@ -1034,3 +1034,44 @@ export const planoAcoes = pgTable("plano_acoes", {
   concluidoEm: timestamp("concluido_em"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+
+// Suporte: chamados abertos pelo usuário (ou pelo master em nome dele). O
+// master (operador da plataforma) vê os de todas as empresas e responde.
+export const ticketStatusEnum = pgEnum("ticket_status", ["aberto", "em-andamento", "resolvido"]);
+
+export const supportTickets = pgTable("support_tickets", {
+  id: serial("id").primaryKey(),
+  // Empresa da pessoa a quem o chamado se refere.
+  organizationId: integer("organization_id")
+    .notNull()
+    .references(() => organizations.id, { onDelete: "cascade" }),
+  // Pessoa a quem o chamado se refere (quem recebe as respostas).
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  // Quem abriu: a própria pessoa, ou o master em nome dela.
+  openedById: integer("opened_by_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  categoria: varchar("categoria", { length: 20 }).notNull().default("outro"),
+  assunto: varchar("assunto", { length: 160 }).notNull(),
+  descricao: text("descricao").notNull(),
+  photoUrl: text("photo_url"),
+  status: ticketStatusEnum("status").notNull().default("aberto"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  resolvedAt: timestamp("resolved_at"),
+});
+
+export const supportTicketMessages = pgTable("support_ticket_messages", {
+  id: serial("id").primaryKey(),
+  ticketId: integer("ticket_id")
+    .notNull()
+    .references(() => supportTickets.id, { onDelete: "cascade" }),
+  authorId: integer("author_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});

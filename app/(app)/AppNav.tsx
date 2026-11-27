@@ -30,7 +30,9 @@ function buildGroups(
   showFormularios: boolean,
   showPlataforma: boolean,
   pendingAuditCount: number,
+  suporteAbertos: number,
 ): NavGroup[] {
+  const suporte: NavItem = { href: "/suporte", label: "Suporte", badge: suporteAbertos };
   if (profile === "rh") {
     return [
       {
@@ -42,6 +44,7 @@ function buildGroups(
           { href: "/planos-de-acao", label: "Planos de ação" },
         ],
       },
+      { label: "AJUDA", items: [suporte] },
     ];
   }
 
@@ -90,7 +93,7 @@ function buildGroups(
     },
     {
       label: "BIBLIOTECA",
-      items: [{ href: "/documentos", label: "Fichas e POPs" }],
+      items: [{ href: "/documentos", label: "Fichas e POPs" }, suporte],
     },
   ];
 
@@ -128,6 +131,7 @@ const DESCRICOES: Record<string, string> = {
   "/historico": "Atividades registradas",
   "/escala": "Folgas do mês",
   "/documentos": "Fichas técnicas e procedimentos",
+  "/suporte": "Pedir ajuda e acompanhar a resposta",
   "/gerenciar": "Usuários, unidades e modelos",
   "/plataforma": "Empresas da plataforma",
 };
@@ -219,6 +223,7 @@ export function AppNav({
   showFormularios,
   showPlataforma,
   pendingAuditCount,
+  suporteAbertos = 0,
   contexto,
 }: {
   userName: string;
@@ -241,11 +246,12 @@ export function AppNav({
   showFormularios: boolean;
   showPlataforma: boolean;
   pendingAuditCount: number;
+  suporteAbertos?: number;
   // Unidade de hoje e função de hoje: ficam aqui, no menu, e não numa faixa no topo da página.
   contexto?: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const groups = buildGroups(profile, showRequisicoes, showContagem, showCaixa, showEscala, showEstoque, showSolicitacoes, showFormularios, showPlataforma, pendingAuditCount);
+  const groups = buildGroups(profile, showRequisicoes, showContagem, showCaixa, showEscala, showEstoque, showSolicitacoes, showFormularios, showPlataforma, pendingAuditCount, suporteAbertos);
   const scope =
     isGestorProfile(profile) || profile === "rh"
       ? "Todas as unidades"
@@ -293,7 +299,7 @@ export function AppNav({
         .map((i): SheetOptionDef => ({
           href: i.href,
           title: i.badge ? `${i.label} (${i.badge})` : i.label,
-          description: i.badge ? `${i.badge} em conjunto com você` : (DESCRICOES[i.href] ?? ""),
+          description: i.badge && i.href !== "/suporte" ? `${i.badge} em conjunto com você` : i.badge ? `${i.badge} chamado${i.badge > 1 ? "s" : ""} em aberto` : (DESCRICOES[i.href] ?? ""),
         })),
     }))
     .filter((g) => g.options.length > 0);

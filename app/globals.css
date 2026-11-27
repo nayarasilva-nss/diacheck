@@ -3233,3 +3233,18 @@ a.plano-item { display: block; }
 .marca-previa-pdf-topo { height: 10px; background: var(--p); }
 .marca-previa-pdf p { margin: 0; padding: 10px 12px; font-size: 13px; color: var(--text-muted); }
 @media (max-width: 900px) { .marca-layout { grid-template-columns: 1fr; } .marca-previa { position: static; } }
+
+/* Suporte */
+a.ticket-card { display: block; text-decoration: none; color: inherit; }
+a.ticket-card:hover { border-color: var(--kenkyo-red); }
+.modelo-badge.ticket-aberto { background: var(--warning-bg); color: var(--warning-text); border-color: transparent; }
+.modelo-badge.ticket-em-andamento { background: var(--kenkyo-tint); color: var(--kenkyo-on-tint); border-color: transparent; }
+.modelo-badge.ticket-resolvido { background: var(--success-bg); color: var(--success-text); border-color: transparent; }
+.ticket-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.ticket-conversa { display: grid; gap: 10px; margin-bottom: 16px; max-width: 760px; }
+.ticket-msg { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+.ticket-msg.suporte { background: var(--kenkyo-tint); border-color: transparent; }
+.ticket-msg-topo { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; font-size: 13px; margin-bottom: 4px; }
+.ticket-msg-topo span { color: var(--text-faint); }
+.ticket-msg p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .ticket-conversa { max-width: none; } }

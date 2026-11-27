@@ -18,6 +18,7 @@ import { resolveBrandColors } from "@/lib/branding";
 import { canContar } from "@/lib/auth/contagem";
 import { canFecharCaixa } from "@/lib/auth/caixa";
 import { ligacaoDaEmpresa } from "@/lib/erp/integracao";
+import { contarTicketsAbertos } from "@/lib/data/suporte";
 import { AppNav } from "./AppNav";
 import { CoveringUnitBanner } from "./CoveringUnitBanner";
 import { GestorFuncaoBanner } from "./GestorFuncaoBanner";
@@ -108,6 +109,7 @@ export default async function AppLayout({
         showFormularios={showFormularios}
         showPlataforma={showPlataforma}
         pendingAuditCount={pendingCoAudits.length}
+        suporteAbertos={await contarTicketsAbertos(user)}
         contexto={
           showCoveringUnitBanner || isGestor ? (
             <>
