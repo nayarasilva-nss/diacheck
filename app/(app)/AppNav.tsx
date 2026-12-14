@@ -44,7 +44,7 @@ function buildGroups(
           { href: "/planos-de-acao", label: "Planos de ação" },
         ],
       },
-      { label: "AJUDA", items: [suporte] },
+      { label: "AJUDA", items: [{ href: "/ajuda", label: "Como usar" }, suporte] },
     ];
   }
 
@@ -93,7 +93,7 @@ function buildGroups(
     },
     {
       label: "BIBLIOTECA",
-      items: [{ href: "/documentos", label: "Fichas e POPs" }, suporte],
+      items: [{ href: "/documentos", label: "Fichas e POPs" }, { href: "/ajuda", label: "Como usar" }, suporte],
     },
   ];
 
@@ -131,6 +131,7 @@ const DESCRICOES: Record<string, string> = {
   "/historico": "Atividades registradas",
   "/escala": "Folgas do mês",
   "/documentos": "Fichas técnicas e procedimentos",
+  "/ajuda": "Passo a passo das telas e funções",
   "/suporte": "Pedir ajuda e acompanhar a resposta",
   "/gerenciar": "Usuários, unidades e modelos",
   "/plataforma": "Empresas da plataforma",

@@ -3252,3 +3252,11 @@ a.ticket-card:hover { border-color: var(--kenkyo-red); }
 .item-na { margin-left: auto; align-self: center; flex-shrink: 0; min-width: 44px; min-height: 32px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text-muted); font-size: 12px; font-weight: 700; cursor: pointer; }
 .item-na[aria-pressed="true"] { background: var(--control); color: var(--text); }
 .item-na:disabled { cursor: not-allowed; opacity: .6; }
+
+.ajuda { max-width: 760px; }
+.ajuda-indice { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.ajuda section { scroll-margin-top: 12px; }
+.ajuda-topico summary { cursor: pointer; font-weight: 700; min-height: 32px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ajuda-topico summary::after { content: "▸"; color: var(--text-muted); }
+.ajuda-topico[open] summary::after { content: "▾"; }
+.ajuda-topico ul { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 6px; line-height: 1.5; }
