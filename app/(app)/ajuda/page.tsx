@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth/dal";
-import { isGestorProfile } from "@/lib/auth/profile";
 
 // Manual do app. Ao mudar uma função de tela, ajuste o texto aqui também.
 type Topico = { titulo: string; onde?: { href: string; label: string }; passos: string[]; quem?: string };
@@ -63,26 +62,6 @@ const ACOMPANHAR: Secao = {
   ],
 };
 
-const GESTAO: Secao = {
-  id: "gestao",
-  resumo: "Unidades, pessoas e modelos",
-  icone: "M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6",
-  titulo: "Montar a estrutura (gestor)",
-  intro: "Numa empresa nova, siga esta ordem: unidades, funções, usuários, modelos de checklist e escala. O resto pode vir depois.",
-  topicos: [
-    { titulo: "1. Unidades", onde: { href: "/gerenciar?tab=unidades", label: "Abrir Unidades" }, passos: ["Cadastre cada loja ou setor. Usuários, checklists e indicadores são separados por unidade."] },
-    { titulo: "2. Funções", onde: { href: "/gerenciar?tab=funcoes", label: "Abrir Funções" }, passos: ["Crie os cargos (Gerente, Maître, Chefe de Cozinha…). É a função que decide quais checklists a pessoa recebe.", "Atenção ao renomear: algumas permissões dependem do nome, como as de Líder de Delivery e Líder de Estoque/Produção."] },
-    { titulo: "3. Usuários", onde: { href: "/gerenciar?tab=usuarios", label: "Abrir Usuários" }, passos: ["Toque em + Novo usuário e preencha nome, usuário, senha, perfil, unidade e função.", "Perfis: Líder (opera o dia a dia), Gerente (também confere pedidos e pede compras), RH (anomalias, diário e planos de ação) e Gestor (administra tudo).", "Para transferir alguém, edite a unidade e a função dele."] },
-    { titulo: "4. Modelos de checklist", onde: { href: "/gerenciar?tab=modelos", label: "Abrir Modelos" }, passos: ["+ Novo modelo: nome, diário ou semanal, função, horário-limite e tarefas. Use Colar lista para várias de uma vez.", "Marque as tarefas que exigem foto e, se precisar, os pré-requisitos.", "Versões por colaborador: entregue um modelo a alguém fora da função, tire tarefas ou acrescente as dele.", "Arquivar tira de uso e guarda o histórico. Deletar apaga junto o que já foi respondido.", "Também dá para montar tudo numa planilha e importar."] },
-    { titulo: "5. Escala", onde: { href: "/gerenciar?tab=escala", label: "Abrir Escala" }, passos: ["Defina a data de início da escala. A folga fixa de cada pessoa fica no cadastro dela.", "Em + Lançar folga ou troca, registre um dia ou um período diferente do fixo."] },
-    { titulo: "Auditoria", onde: { href: "/gerenciar?tab=auditoria", label: "Montar o modelo" }, passos: ["Monte as perguntas e os pesos em Gerenciar. Depois, em Auditorias, inicie a visita na unidade, sozinho ou em conjunto."] },
-    { titulo: "Formulários", onde: { href: "/gerenciar?tab=formularios", label: "Abrir Formulários" }, passos: ["Crie campos próprios e escolha quem preenche. Só os ativos aparecem para a equipe."] },
-    { titulo: "Catálogo, ERP e Marca", onde: { href: "/gerenciar?tab=catalogo", label: "Abrir o Catálogo" }, passos: ["Catálogo: os itens que podem ser pedidos.", "ERP: liga a empresa ao sistema de gestão, para estoque, contagem e caixa.", "Marca: logo e cor da empresa no app."] },
-    { titulo: "Indicadores e Exportar", onde: { href: "/indicadores", label: "Abrir Indicadores" }, passos: ["Notas por unidade e pessoa: pontualidade, esforço e qualidade.", "Exportar registros baixa checklists e requisições em planilha."] },
-    { titulo: "Sua função do dia", passos: ["Gestor não recebe checklist por padrão. Se for operar, escolha no menu a função em que vai atuar hoje."] },
-  ],
-};
-
 const AJUDA: Secao = {
   id: "suporte",
   resumo: "Abrir um chamado",
@@ -98,7 +77,7 @@ export default async function AjudaPage() {
   const secoes =
     user.profile === "rh"
       ? [COMECO, AJUDA]
-      : [COMECO, ...(isGestorProfile(user.profile) ? [GESTAO] : []), DIA, PEDIDOS, ACOMPANHAR, AJUDA];
+      : [COMECO, DIA, PEDIDOS, ACOMPANHAR, AJUDA];
 
   return (
     <div className="ajuda">
@@ -129,13 +108,10 @@ export default async function AjudaPage() {
           {s.intro && <p className="ajuda-intro">{s.intro}</p>}
           <div className="ajuda-lista">
             {s.topicos.map((t) => {
-              // "3. Usuários" vira o número num selo ao lado do nome.
-              const [, numero, nome] = t.titulo.match(/^(?:(\d+)\. )?(.*)$/)!;
               return (
                 <details key={t.titulo} className="ajuda-topico">
                   <summary>
-                    {numero && <span className="ajuda-numero">{numero}</span>}
-                    <span>{nome}</span>
+                    <span>{t.titulo}</span>
                   </summary>
                   <div className="ajuda-corpo">
                     {t.quem && <span className="ajuda-quem">{t.quem}</span>}
@@ -150,7 +126,7 @@ export default async function AjudaPage() {
                         );
                       })}
                     </ul>
-                    {/* Telas de gestão e de operação nem sempre valem para o RH */}
+                    {/* Telas de operação nem sempre valem para o RH */}
                     {t.onde && user.profile !== "rh" && <Link href={t.onde.href} className="ajuda-ir">{t.onde.label} →</Link>}
                   </div>
                 </details>
