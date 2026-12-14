@@ -29,14 +29,16 @@ export function qualityScore(items: ScoreItem[]) {
 /** Esforço: itens respondidos *e* bem documentados (não conforme com
  * justificativa; item que exige foto, com a foto) sobre o total. */
 export function effortScore(items: ScoreItem[]) {
-  if (items.length === 0) return null;
-  const good = items.filter((i) => {
+  // N/A sai da conta: não soma nem desconta.
+  const aplicaveis = items.filter((i) => i.status !== "nao-se-aplica");
+  if (aplicaveis.length === 0) return null;
+  const good = aplicaveis.filter((i) => {
     if (i.status === "pending") return false;
     if (i.status === "nao-conforme" && !i.justification?.trim()) return false;
-    if (i.requiresPhoto && i.status !== "nao-se-aplica" && !i.photoUrl) return false;
+    if (i.requiresPhoto && !i.photoUrl) return false;
     return true;
   }).length;
-  return Math.round((good / items.length) * 100);
+  return Math.round((good / aplicaveis.length) * 100);
 }
 
 /** Horário-limite "HH:MM" em minutos do dia de checklist (02:00 = fim do dia). */
@@ -54,7 +56,7 @@ export function punctualityScore(items: ScoreItem[], deadlineTime: string | null
   const answered = items.filter((i) => i.status !== "pending");
   const done = items.length > 0 && answered.length === items.length;
   if (!done) return null;
-  const times = answered.map((i) => i.completedAt).filter((d): d is Date => !!d);
+  const times = answered.filter((i) => i.status !== "nao-se-aplica").map((i) => i.completedAt).filter((d): d is Date => !!d);
   if (times.length === 0) return null;
   const last = new Date(Math.max(...times.map((d) => d.getTime())));
   const late = Math.max(0, minutesIntoChecklistDay(last) - deadline);

@@ -3248,3 +3248,7 @@ a.ticket-card:hover { border-color: var(--kenkyo-red); }
 .ticket-msg-topo span { color: var(--text-faint); }
 .ticket-msg p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 700px) { .ticket-conversa { max-width: none; } }
+
+.item-na { margin-left: auto; align-self: center; flex-shrink: 0; min-width: 44px; min-height: 32px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text-muted); font-size: 12px; font-weight: 700; cursor: pointer; }
+.item-na[aria-pressed="true"] { background: var(--control); color: var(--text); }
+.item-na:disabled { cursor: not-allowed; opacity: .6; }

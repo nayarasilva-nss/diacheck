@@ -97,7 +97,7 @@ export async function setChecklistItemStatus(
     return;
   }
 
-  if (context.requiresPhoto && !photoUrl) {
+  if (context.requiresPhoto && status !== "nao-se-aplica" && !photoUrl) {
     return { error: "Essa tarefa exige uma foto de evidência" };
   }
 

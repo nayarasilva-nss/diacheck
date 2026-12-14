@@ -93,7 +93,7 @@ export function ChecklistItemRow({
   const status = shown ?? item.status;
   const done = status !== "pending";
 
-  function send(next: "conforme" | "pending", photoUrl: string | null) {
+  function send(next: "conforme" | "nao-se-aplica" | "pending", photoUrl: string | null) {
     const fd = new FormData();
     fd.set("itemId", String(item.id));
     fd.set("checklistTypeId", String(checklistTypeId));
@@ -178,13 +178,28 @@ export function ChecklistItemRow({
         >
           <span className={`item-marker ${status}`}>{STATUS_MARKER[status]}</span>
         </button>
-        <span className={`item-text${done ? " feito" : ""}`}>{item.label}</span>
+        <span className={`item-text${done && status !== "nao-se-aplica" ? " feito" : ""}`}>{item.label}</span>
         {item.requiresPhoto && <span className="requires-photo-badge">Foto obrigatória</span>}
         {item.requiresShiftLog && <span className="requires-photo-badge">Exige diário de bordo enviado</span>}
         {item.requiresRequisicao && <span className="requires-photo-badge">Exige requisição de insumos enviada</span>}
         {item.requiresContagem && (
           <Link href="/contagem" className="requires-photo-badge">Exige a contagem do estoque da semana no ERP</Link>
         )}
+        <button
+          type="button"
+          className="item-na"
+          aria-pressed={status === "nao-se-aplica"}
+          aria-label={`Não se aplica a mim hoje: ${item.label}`}
+          title="Não se aplica a mim hoje"
+          onClick={() => {
+            setError(null);
+            setAskPhoto(false);
+            send(status === "nao-se-aplica" ? "pending" : "nao-se-aplica", null);
+          }}
+          disabled={busy}
+        >
+          N/A
+        </button>
       </div>
 
       {askPhoto && (
