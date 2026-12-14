@@ -51,6 +51,7 @@ export async function getChecklistTypesWithCounts(organizationId: number) {
       jobFunctionName: jobFunctions.name,
       assignedUserId: checklistTypes.assignedUserId,
       assignedUserName: assignedUsers.name,
+      active: checklistTypes.active,
     })
     .from(checklistTypes)
     .leftJoin(jobFunctions, eq(jobFunctions.id, checklistTypes.jobFunctionId))

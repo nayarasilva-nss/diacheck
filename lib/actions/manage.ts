@@ -480,6 +480,18 @@ export async function deleteChecklistType(formData: FormData) {
   revalidateManageViews();
 }
 
+/** Arquivar tira o modelo de uso sem apagar o que a equipe já marcou. */
+export async function arquivarChecklistType(formData: FormData) {
+  const gestor = await requireGestor();
+  const id = Number(formData.get("id"));
+  if (!id || !gestor.organizationId) return;
+  await db
+    .update(checklistTypes)
+    .set({ active: formData.get("active") === "true" })
+    .where(and(eq(checklistTypes.id, id), eq(checklistTypes.organizationId, gestor.organizationId)));
+  revalidateManageViews();
+}
+
 export async function duplicateChecklistType(formData: FormData) {
   const gestor = await requireGestor();
   const id = Number(formData.get("id"));

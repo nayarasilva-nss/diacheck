@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { updateChecklistType, deleteChecklistType, duplicateChecklistType } from "@/lib/actions/manage";
+import { updateChecklistType, deleteChecklistType, duplicateChecklistType, arquivarChecklistType } from "@/lib/actions/manage";
 import { DeleteButton } from "./DeleteButton";
 import { ChecklistItemsEditor, type EditableItem } from "./ChecklistItemsEditor";
 import { PersonalizacaoPainel, type Personalizacao } from "./PersonalizacaoPainel";
@@ -24,6 +24,7 @@ type ChecklistType = {
   assignedUserName: string | null;
   prerequisiteIds: number[];
   personalizacoes?: Personalizacao[];
+  active: boolean;
 };
 
 export function ChecklistTypeRow({
@@ -68,6 +69,13 @@ export function ChecklistTypeRow({
               <input type="hidden" name="id" value={checklistType.id} />
               <button className="btn-small" type="submit" title="Cria uma cópia para ajustar">
                 Duplicar
+              </button>
+            </form>
+            <form action={arquivarChecklistType}>
+              <input type="hidden" name="id" value={checklistType.id} />
+              <input type="hidden" name="active" value={String(!checklistType.active)} />
+              <button className="btn-small" type="submit" title={checklistType.active ? "Tira de uso e guarda o histórico" : "Volta a aparecer para a equipe"}>
+                {checklistType.active ? "Arquivar" : "Reativar"}
               </button>
             </form>
             <DeleteButton
