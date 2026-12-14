@@ -4,10 +4,12 @@ import { isGestorProfile } from "@/lib/auth/profile";
 
 // Manual do app. Ao mudar uma função de tela, ajuste o texto aqui também.
 type Topico = { titulo: string; onde?: { href: string; label: string }; passos: string[]; quem?: string };
-type Secao = { id: string; titulo: string; intro?: string; topicos: Topico[] };
+type Secao = { id: string; titulo: string; resumo: string; icone: string; intro?: string; topicos: Topico[] };
 
 const COMECO: Secao = {
   id: "comeco",
+  resumo: "Instalar, avisos e menu",
+  icone: "M5 12h14M13 6l6 6-6 6",
   titulo: "Primeiros passos",
   topicos: [
     { titulo: "Colocar o DiaCheck na tela do celular", passos: ["No iPhone: abra diacheck.app.br no Safari, toque em Compartilhar e em Adicionar à Tela de Início.", "No Android: abra no Chrome, toque no menu ⋮ e em Adicionar à tela inicial."] },
@@ -18,6 +20,8 @@ const COMECO: Secao = {
 
 const DIA: Secao = {
   id: "dia",
+  resumo: "Checklists, diário e anomalias",
+  icone: "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11",
   titulo: "O dia a dia",
   topicos: [
     { titulo: "Hoje", onde: { href: "/hoje", label: "Abrir Hoje" }, passos: ["É a tela inicial: mostra o que está pendente no seu dia."] },
@@ -33,6 +37,8 @@ const DIA: Secao = {
 
 const PEDIDOS: Secao = {
   id: "pedidos",
+  resumo: "Requisições, contagem e perdas",
+  icone: "M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
   titulo: "Pedidos, estoque e caixa",
   intro: "Estoque, contagem e caixa só aparecem quando a unidade está ligada ao ERP.",
   topicos: [
@@ -47,6 +53,8 @@ const PEDIDOS: Secao = {
 
 const ACOMPANHAR: Secao = {
   id: "acompanhar",
+  resumo: "Histórico, escala e fichas",
+  icone: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   titulo: "Acompanhamento e consulta",
   topicos: [
     { titulo: "Relatórios e Histórico", onde: { href: "/historico", label: "Abrir o histórico" }, passos: ["Relatórios mostra o dia ou um período. Histórico mostra cada checklist respondido, com horário, fotos e PDF."] },
@@ -57,6 +65,8 @@ const ACOMPANHAR: Secao = {
 
 const GESTAO: Secao = {
   id: "gestao",
+  resumo: "Unidades, pessoas e modelos",
+  icone: "M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6",
   titulo: "Montar a estrutura (gestor)",
   intro: "Numa empresa nova, siga esta ordem: unidades, funções, usuários, modelos de checklist e escala. O resto pode vir depois.",
   topicos: [
@@ -75,6 +85,8 @@ const GESTAO: Secao = {
 
 const AJUDA: Secao = {
   id: "suporte",
+  resumo: "Abrir um chamado",
+  icone: "M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
   titulo: "Precisa de ajuda?",
   topicos: [
     { titulo: "Abrir um chamado", onde: { href: "/suporte", label: "Abrir Suporte" }, passos: ["Toque em Pedir ajuda, escolha o assunto e conte o que aconteceu. Pode anexar um print.", "A resposta fica em Suporte, e você recebe aviso no celular se as notificações estiverem ativas."] },
@@ -90,30 +102,73 @@ export default async function AjudaPage() {
 
   return (
     <div className="ajuda">
-      <h1 className="page-title">Como usar o DiaCheck</h1>
-      <p className="page-subtitle">Toque num assunto para abrir. Algumas telas só aparecem conforme o seu acesso.</p>
+      <header className="ajuda-capa">
+        <span className="ajuda-capa-selo">Guia do app</span>
+        <h1>Como usar o DiaCheck</h1>
+        <p>Do primeiro acesso à rotina do turno. Escolha um assunto.</p>
+      </header>
+
       <nav className="ajuda-indice" aria-label="Seções">
         {secoes.map((s) => (
-          <a key={s.id} className="pill" href={`#${s.id}`}>{s.titulo}</a>
+          <a key={s.id} href={`#${s.id}`}>
+            <Icone d={s.icone} />
+            <span>
+              <strong>{s.titulo}</strong>
+              <small>{s.resumo}</small>
+            </span>
+          </a>
         ))}
       </nav>
+
       {secoes.map((s) => (
-        <section key={s.id} id={s.id} className="modelos-grupo">
-          <h2 className="rotina-sec">{s.titulo}</h2>
-          {s.intro && <p className="items-count">{s.intro}</p>}
-          {s.topicos.map((t) => (
-            <details key={t.titulo} className="modelo-card ajuda-topico">
-              <summary>{t.titulo}</summary>
-              <div className="modelo-detalhe">
-                {t.quem && <p className="items-count">{t.quem}</p>}
-                <ul>{t.passos.map((p) => <li key={p}>{p}</li>)}</ul>
-                {/* Telas de gestão e de operação nem sempre valem para o RH */}
-                {t.onde && user.profile !== "rh" && <Link href={t.onde.href} className="link-btn">{t.onde.label}</Link>}
-              </div>
-            </details>
-          ))}
+        <section key={s.id} id={s.id}>
+          <div className="ajuda-titulo">
+            <Icone d={s.icone} />
+            <h2>{s.titulo}</h2>
+          </div>
+          {s.intro && <p className="ajuda-intro">{s.intro}</p>}
+          <div className="ajuda-lista">
+            {s.topicos.map((t) => {
+              // "3. Usuários" vira o número num selo ao lado do nome.
+              const [, numero, nome] = t.titulo.match(/^(?:(\d+)\. )?(.*)$/)!;
+              return (
+                <details key={t.titulo} className="ajuda-topico">
+                  <summary>
+                    {numero && <span className="ajuda-numero">{numero}</span>}
+                    <span>{nome}</span>
+                  </summary>
+                  <div className="ajuda-corpo">
+                    {t.quem && <span className="ajuda-quem">{t.quem}</span>}
+                    <ul>
+                      {t.passos.map((p) => {
+                        // O começo antes dos dois-pontos ("No iPhone:", "N/A:") é o rótulo do passo.
+                        const corte = p.indexOf(": ");
+                        return (
+                          <li key={p}>
+                            {corte > 0 && corte <= 20 ? <><strong>{p.slice(0, corte)}</strong>{p.slice(corte)}</> : p}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {/* Telas de gestão e de operação nem sempre valem para o RH */}
+                    {t.onde && user.profile !== "rh" && <Link href={t.onde.href} className="ajuda-ir">{t.onde.label} →</Link>}
+                  </div>
+                </details>
+              );
+            })}
+          </div>
         </section>
       ))}
     </div>
+  );
+}
+
+function Icone({ d }: { d: string }) {
+  return (
+    <span className="ajuda-icone" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d={d} />
+      </svg>
+    </span>
   );
 }
