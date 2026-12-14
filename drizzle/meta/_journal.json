@@ -393,6 +393,13 @@
       "when": 1797286405172,
       "tag": "0055_checklists_lideranca",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797289400794,
+      "tag": "0056_escala_dezembro_2026",
+      "breakpoints": true
     }
   ]
 }
