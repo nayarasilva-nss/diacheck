@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth/dal";
 
 // Manual do app. Ao mudar uma função de tela, ajuste o texto aqui também.
-type Topico = { titulo: string; onde?: { href: string; label: string }; passos: string[]; quem?: string };
+type Topico = { titulo: string; sobre: string; onde?: { href: string; label: string }; passos: string[]; quem?: string };
 type Secao = { id: string; titulo: string; resumo: string; icone: string; intro?: string; dica: string; topicos: Topico[] };
 
 const COMECO: Secao = {
@@ -12,9 +12,38 @@ const COMECO: Secao = {
   icone: "M5 12h14M13 6l6 6-6 6",
   titulo: "Primeiros passos",
   topicos: [
-    { titulo: "Colocar o DiaCheck na tela do celular", passos: ["No iPhone: abra diacheck.app.br no Safari, toque em Compartilhar e em Adicionar à Tela de Início.", "No Android: abra no Chrome, toque no menu ⋮ e em Adicionar à tela inicial."] },
-    { titulo: "Ativar as notificações", passos: ["No celular, toque em Mais e, em Avisos, ative as notificações.", "Sem isso você não recebe aviso de resposta do suporte nem os demais alertas."] },
-    { titulo: "Como se mover pelo app", passos: ["Na barra de baixo: Hoje, Checklists, Diário e Mais.", "O botão + registra rápido uma anomalia, um pedido ou um lançamento (o que aparece depende da sua função).", "Em Mais ficam as outras telas. Você só vê o que vale para o seu acesso."] },
+    {
+      titulo: "Colocar o DiaCheck na tela do celular",
+      sobre: "Fica com ícone, como qualquer aplicativo, e abre direto sem precisar digitar o endereço.",
+      passos: [
+        "No iPhone: abra diacheck.app.br no Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.",
+        "No Android: abra no Chrome, toque no menu ⋮ e em Adicionar à tela inicial.",
+        "Abra pelo ícone novo, entre com seu usuário e senha.",
+        "Seu usuário e sua senha são pessoais. O que for marcado neles fica registrado no seu nome.",
+      ],
+    },
+    {
+      titulo: "Ativar as notificações",
+      sobre: "É o jeito de o app chamar você: checklist perto do prazo ou atrasado, avisos de anomalia e requisição, resposta do suporte e lembrete das suas rotinas.",
+      passos: [
+        "No celular, toque em Mais, na barra de baixo.",
+        "Em Avisos, toque para ativar e escolha Permitir quando o celular perguntar.",
+        "No iPhone, coloque o app na tela inicial antes: sem isso o aviso não chega.",
+        "Se você recusou sem querer, libere as notificações do DiaCheck nos ajustes do celular.",
+      ],
+    },
+    {
+      titulo: "Como se mover pelo app",
+      sobre: "A barra de baixo leva ao que você mais usa. O resto fica em Mais.",
+      passos: [
+        "Hoje: o que está pendente no seu dia.",
+        "Checklists: suas listas diárias e semanais.",
+        "Botão +: registra rápido uma anomalia, um pedido ou um lançamento. As opções dependem da sua função.",
+        "Diário: o diário de bordo do turno.",
+        "Mais: todas as outras telas, além do tema claro ou escuro, dos avisos e do botão Sair.",
+        "Se uma tela deste guia não aparece para você, ela não faz parte do seu acesso.",
+      ],
+    },
   ],
 };
 
@@ -25,14 +54,98 @@ const DIA: Secao = {
   icone: "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11",
   titulo: "O dia a dia",
   topicos: [
-    { titulo: "Hoje", onde: { href: "/hoje", label: "Abrir Hoje" }, passos: ["É a tela inicial: mostra o que está pendente no seu dia."] },
-    { titulo: "Fazer um checklist", onde: { href: "/checklist", label: "Abrir Checklists" }, passos: ["Abra o checklist e toque no círculo de cada tarefa feita. Toque de novo para desmarcar.", "Tarefa com foto obrigatória: tire a foto e toque em Concluir.", "N/A: use quando a tarefa não é sua responsabilidade naquele dia. Ela sai da conta: não soma nem desconta.", "Algumas tarefas só são marcadas depois que o app confere o diário de bordo, a requisição de insumos ou a contagem do estoque.", "Às vezes um checklist só libera depois de outro (o fechamento depois da abertura, por exemplo).", "Se houver horário-limite, concluir depois dele reduz a nota de pontualidade. O dia do checklist vira às 2h da manhã."] },
-    { titulo: "Diário de bordo", onde: { href: "/diario-de-bordo", label: "Abrir o diário" }, quem: "Líderes e gerentes registram.", passos: ["Ao fim do turno, registre como foi, o principal desvio, as decisões e as pendências.", "As pendências em aberto ficam visíveis para a liderança seguinte."] },
-    { titulo: "Anomalias", onde: { href: "/anomalias", label: "Abrir Anomalias" }, passos: ["Registre quando algo sair do normal: quem relata, setores envolvidos e se houve consequência imediata.", "Uma anomalia pode virar um plano de ação."] },
-    { titulo: "Planos de ação", onde: { href: "/planos-de-acao", label: "Abrir Planos de ação" }, passos: ["Seguem o ciclo PDCA: planejar, executar, verificar e agir.", "Em Minhas ações está o que foi atribuído a você, com prazo."] },
-    { titulo: "Minhas rotinas", onde: { href: "/rotinas", label: "Abrir rotinas" }, passos: ["Listas só suas, que ninguém mais vê.", "Escreva um item por linha, escolha os dias (nenhum marcado = todos) e, se quiser, um horário de lembrete."] },
-    { titulo: "Resumo do dia e Minha evolução", onde: { href: "/resumo-do-dia", label: "Abrir o resumo" }, passos: ["O resumo mostra o que foi feito e o que segue para amanhã.", "Na evolução, um dia conta quando você faz tudo o que era esperado. Folga não quebra a sequência."] },
-    { titulo: "Cobrindo outra unidade", quem: "Aparece para quem pode cobrir.", passos: ["No menu, escolha a unidade em que você está hoje. O que você marcar conta para essa unidade."] },
+    {
+      titulo: "Hoje",
+      sobre: "A primeira tela do dia. Serve para você saber por onde começar.",
+      onde: { href: "/hoje", label: "Abrir Hoje" },
+      passos: [
+        "Veja os seus checklists e quanto falta de cada um.",
+        "Confira as pendências da loja e toque nelas para resolver.",
+        "Volte aqui antes de ir embora para ver se não ficou nada para trás.",
+      ],
+    },
+    {
+      titulo: "Fazer um checklist",
+      sobre: "É a lista de tarefas da sua função. Cada marcação fica registrada com seu nome e horário.",
+      onde: { href: "/checklist", label: "Abrir Checklists" },
+      passos: [
+        "Abra Checklists, escolha Diário ou Semanal e toque na lista.",
+        "Toque no círculo quando terminar a tarefa. Marcou errado? Toque de novo para desmarcar.",
+        "Foto obrigatória: toque no círculo, tire a foto na hora e toque em Concluir.",
+        "N/A: use quando a tarefa não é sua responsabilidade naquele dia. Ela sai da conta: não soma nem desconta. Não use para tarefa que você só não conseguiu fazer.",
+        "Tarefa conferida pelo app: antes de marcar, envie o diário de bordo, a requisição de insumos ou faça a contagem do estoque, conforme o aviso na tarefa.",
+        "Lista bloqueada: termine primeiro a que o app indicar, como a abertura antes do fechamento.",
+        "Prazo: concluir depois do horário-limite reduz a nota de pontualidade. O dia só vira às 2h da manhã.",
+      ],
+    },
+    {
+      titulo: "Diário de bordo",
+      sobre: "O resumo do turno para a próxima liderança saber o que aconteceu sem precisar perguntar.",
+      onde: { href: "/diario-de-bordo", label: "Abrir o diário" },
+      quem: "Líderes e gerentes registram.",
+      passos: [
+        "Informe a data, o setor e a situação da operação: Estável, Sob pressão ou Instável, com a justificativa.",
+        "Descreva o principal desvio. Se o turno correu bem, escreva Nenhum desvio.",
+        "Explique o impacto, a causa raiz e o que você fez: corrigiu na hora, reorganizou a equipe, ajustou o processo ou escalou.",
+        "Registre o que fez com a equipe, como feedback ou treinamento.",
+        "Anote as pendências com o responsável por cada uma.",
+        "Termine com sua autoavaliação e o que poderia ter feito melhor.",
+      ],
+    },
+    {
+      titulo: "Anomalias",
+      sobre: "Qualquer coisa que saiu do normal: produto, atendimento, equipamento, comportamento ou segurança alimentar. Registrar é o que permite corrigir para não repetir.",
+      onde: { href: "/anomalias", label: "Abrir Anomalias" },
+      passos: [
+        "Toque em + ou abra Anomalias e escolha Nova anomalia.",
+        "Preencha a data, quem relata, o tipo e os setores envolvidos.",
+        "Conte o que aconteceu com detalhes: o quê, com quem e em que momento.",
+        "Diga a causa que você percebeu e se houve consequência imediata.",
+        "Informe o que foi feito na hora e, se quiser, deixe uma sugestão para a próxima vez.",
+      ],
+    },
+    {
+      titulo: "Planos de ação",
+      sobre: "Quando um problema se repete, o plano organiza quem faz o quê e até quando.",
+      onde: { href: "/planos-de-acao", label: "Abrir Planos de ação" },
+      passos: [
+        "Em Minhas ações está o que foi atribuído a você, com o prazo.",
+        "Ao começar, mude a ação para Em andamento.",
+        "Ao terminar, marque como Feita.",
+        "Depois o plano é verificado: se o problema voltou, começa um novo ciclo.",
+      ],
+    },
+    {
+      titulo: "Minhas rotinas",
+      sobre: "Listas pessoais para não esquecer coisas suas. Ninguém mais vê.",
+      onde: { href: "/rotinas", label: "Abrir rotinas" },
+      passos: [
+        "Toque em Nova rotina e dê um nome, como Antes de sair.",
+        "Escreva um item por linha.",
+        "Escolha os dias da semana. Sem nenhum marcado, vale todos os dias.",
+        "Se quiser, coloque o horário do lembrete.",
+      ],
+    },
+    {
+      titulo: "Resumo do dia e Minha evolução",
+      sobre: "Para fechar o dia e acompanhar sua constância.",
+      onde: { href: "/resumo-do-dia", label: "Abrir o resumo" },
+      passos: [
+        "No Resumo do dia veja o que foi feito, as anomalias que você registrou e o que segue para amanhã.",
+        "Em Minha evolução, um dia conta quando você faz tudo o que era esperado: checklists e rotinas.",
+        "Acompanhe sua melhor sequência e os últimos 30 dias. Folga não entra como dia perdido.",
+      ],
+    },
+    {
+      titulo: "Cobrindo outra unidade",
+      sobre: "Para o que você marcar contar na loja onde você está trabalhando naquele dia.",
+      quem: "Aparece para quem pode cobrir.",
+      passos: [
+        "Antes de começar, abra o menu e escolha a unidade de hoje.",
+        "Faça os checklists e registros normalmente.",
+        "Confira a unidade escolhida antes de enviar um pedido.",
+      ],
+    },
   ],
 };
 
@@ -44,12 +157,75 @@ const PEDIDOS: Secao = {
   titulo: "Pedidos, estoque e caixa",
   intro: "Estoque, contagem e caixa só aparecem quando a unidade está ligada ao ERP.",
   topicos: [
-    { titulo: "Requisições", onde: { href: "/requisicoes", label: "Abrir Requisições" }, passos: ["Interna: pedido de itens ao estoque. Qualquer pessoa da operação pode fazer.", "Externa: pedido de compra, feito por gerente ou gestor.", "Quem confere separa o pedido, e a unidade confirma o recebimento."] },
-    { titulo: "Solicitações", onde: { href: "/solicitacoes", label: "Abrir Solicitações" }, passos: ["Para item avulso, como um rádio ou uma lâmpada. Passa por aprovação antes da compra."] },
-    { titulo: "Estoque e Contagem", passos: ["Estoque mostra o saldo da unidade e os alertas (sem estoque, abaixo do mínimo, perto de vencer). É só leitura.", "Contagem é onde você conta os itens. Ela é às cegas: o saldo esperado não aparece."] },
-    { titulo: "Fechamento de caixa", quem: "Líderes, gerentes e gestores.", passos: ["Escolha o dia e o caixa, informe o que foi recebido e as saídas, e envie.", "Depois de conferido pelo financeiro, a correção é feita com o financeiro."] },
-    { titulo: "Perdas", onde: { href: "/perdas", label: "Abrir Perdas" }, passos: ["Lance filetagem de pescado, resto ingesta, quebra de utensílios e pedidos com erro, conforme a sua função."] },
-    { titulo: "Formulários", passos: ["Registros próprios da empresa. Aparecem no menu quando existe algum ativo."] },
+    {
+      titulo: "Requisições",
+      sobre: "O pedido de itens para a unidade. Interna é o que vem do estoque. Externa é compra, feita pelo gerente.",
+      onde: { href: "/requisicoes", label: "Abrir Requisições" },
+      passos: [
+        "Toque em + e escolha Requisição, ou abra Requisições e Nova requisição.",
+        "Escolha interna ou externa e busque os itens pelo nome.",
+        "Informe a quantidade. Se o item não existir, use Item personalizado.",
+        "Se for um complemento de um pedido já enviado, indique que é excedente.",
+        "Envie e acompanhe o status na lista.",
+        "Quando chegar, toque em Confirmar o que chegou e anote faltas ou itens danificados.",
+      ],
+    },
+    {
+      titulo: "Solicitações",
+      sobre: "Para o que não está no catálogo de pedidos, como um rádio comunicador ou uma lâmpada.",
+      onde: { href: "/solicitacoes", label: "Abrir Solicitações" },
+      passos: [
+        "Abra Solicitações e toque em Nova solicitação.",
+        "Escreva o item, a quantidade e uma observação explicando o motivo.",
+        "Espere a aprovação. Depois o status mostra que está aguardando a compra.",
+        "Quando o item chega, o pedido é marcado como Chegou.",
+      ],
+    },
+    {
+      titulo: "Estoque e Contagem",
+      sobre: "Estoque é consulta. Contagem é você conferindo o que existe de verdade no local.",
+      passos: [
+        "Estoque: veja o saldo e os alertas de sem estoque, abaixo do mínimo e perto de vencer.",
+        "Contagem: abra a que está em Para fazer, ou toque em Contar todos os itens.",
+        "Conte item por item e digite a quantidade. Item que não tem, conte 0.",
+        "O saldo esperado não aparece de propósito: conte o que você vê.",
+        "Ao terminar, toque em Entregar para conferência.",
+      ],
+    },
+    {
+      titulo: "Fechamento de caixa",
+      sobre: "O caixa do dia informado direto no app, sem planilha.",
+      quem: "Líderes e gerentes.",
+      passos: [
+        "Escolha o dia e o caixa.",
+        "Informe os recebimentos de cada maquininha e o dinheiro.",
+        "Lance vouchers usados e vendidos, com o código de cada um.",
+        "Registre as saídas com a finalidade, como gelo ou motoboy.",
+        "Revise, escreva observações se precisar e envie.",
+        "Depois de conferido pelo financeiro, a correção é pedida a ele.",
+      ],
+    },
+    {
+      titulo: "Perdas",
+      sobre: "Os lançamentos que mostram onde a unidade está perdendo produto e dinheiro.",
+      onde: { href: "/perdas", label: "Abrir Perdas" },
+      passos: [
+        "Filetagem: pescado, peso recebido, filé, pontas, peles e aparas.",
+        "Resto ingesta: experiências vendidas e o desperdício em quilos.",
+        "Quebra de utensílios: item, quantidade e motivo.",
+        "Pedidos com erro: total de pedidos, quantos tiveram erro e o motivo.",
+        "Cada função vê só os lançamentos que são dela.",
+      ],
+    },
+    {
+      titulo: "Formulários",
+      sobre: "Registros próprios da empresa, criados conforme a necessidade.",
+      passos: [
+        "Abra Formulários e escolha qual preencher.",
+        "Preencha os campos e envie.",
+        "O menu só aparece quando existe algum formulário ativo.",
+      ],
+    },
   ],
 };
 
@@ -60,9 +236,35 @@ const ACOMPANHAR: Secao = {
   icone: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   titulo: "Acompanhamento e consulta",
   topicos: [
-    { titulo: "Relatórios e Histórico", onde: { href: "/historico", label: "Abrir o histórico" }, passos: ["Relatórios mostra o dia ou um período. Histórico mostra cada checklist respondido, com horário, fotos e PDF."] },
-    { titulo: "Escala", passos: ["Mostra as folgas do mês. F = folga. No dia de folga a pessoa não é cobrada nos checklists."] },
-    { titulo: "Fichas e POPs", onde: { href: "/documentos", label: "Abrir Fichas e POPs" }, passos: ["Fichas técnicas e procedimentos para consultar durante o trabalho."] },
+    {
+      titulo: "Relatórios e Histórico",
+      sobre: "Para conferir o que já foi feito.",
+      onde: { href: "/historico", label: "Abrir o histórico" },
+      passos: [
+        "Relatórios: escolha um dia ou um período e veja os checklists concluídos.",
+        "Histórico: toque em Ver detalhes para ver cada resposta, com horário e fotos.",
+        "Se precisar enviar para alguém, use Exportar PDF.",
+      ],
+    },
+    {
+      titulo: "Escala",
+      sobre: "As folgas do mês de cada pessoa.",
+      passos: [
+        "Escolha o mês e procure o seu nome. F é folga.",
+        "No seu dia de folga o app não cobra checklist.",
+        "Troca de folga não é combinada entre colegas: fale com a gestão, que ajusta a escala.",
+      ],
+    },
+    {
+      titulo: "Fichas e POPs",
+      sobre: "Como preparar e como fazer, no padrão da casa.",
+      onde: { href: "/documentos", label: "Abrir Fichas e POPs" },
+      passos: [
+        "Abra Fichas e POPs e procure pelo nome.",
+        "Consulte antes de produzir ou quando tiver dúvida sobre um procedimento.",
+        "Se algo na ficha não bate com o que é feito, avise a liderança.",
+      ],
+    },
   ],
 };
 
@@ -73,7 +275,18 @@ const AJUDA: Secao = {
   icone: "M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
   titulo: "Precisa de ajuda?",
   topicos: [
-    { titulo: "Abrir um chamado", onde: { href: "/suporte", label: "Abrir Suporte" }, passos: ["Toque em Pedir ajuda, escolha o assunto e conte o que aconteceu. Pode anexar um print.", "A resposta fica em Suporte, e você recebe aviso no celular se as notificações estiverem ativas."] },
+    {
+      titulo: "Abrir um chamado",
+      sobre: "Para erro no app, dúvida, problema de acesso ou sugestão.",
+      onde: { href: "/suporte", label: "Abrir Suporte" },
+      passos: [
+        "Abra Mais, depois Suporte, e toque em Pedir ajuda.",
+        "Escolha o assunto.",
+        "Conte em qual tela você estava, o que tentou fazer e o que apareceu.",
+        "Anexe um print da tela, se puder.",
+        "Acompanhe a resposta em Suporte. Você recebe aviso se as notificações estiverem ativas.",
+      ],
+    },
   ],
 };
 
@@ -123,6 +336,7 @@ export default async function AjudaPage() {
                     <span>{t.titulo}</span>
                   </summary>
                   <div className="ajuda-corpo">
+                    <p className="ajuda-sobre">{t.sobre}</p>
                     {t.quem && <span className="ajuda-quem">{t.quem}</span>}
                     <ol>
                       {t.passos.map((p) => {
@@ -130,7 +344,7 @@ export default async function AjudaPage() {
                         const corte = p.indexOf(": ");
                         return (
                           <li key={p}>
-                            {corte > 0 && corte <= 20 ? <><strong>{p.slice(0, corte)}</strong>{p.slice(corte)}</> : p}
+                            {corte > 0 && corte <= 32 ? <><strong>{p.slice(0, corte)}</strong>{p.slice(corte)}</> : p}
                           </li>
                         );
                       })}

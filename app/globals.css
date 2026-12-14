@@ -3282,6 +3282,7 @@ a.ticket-card:hover { border-color: var(--kenkyo-red); }
 .ajuda-topico summary::after { content: "+"; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: auto; flex-shrink: 0; border-radius: 50%; background: var(--dc-teal-fundo); color: var(--dc-teal-texto); font-size: 18px; }
 .ajuda-topico[open] summary::after { content: "−"; background: var(--dc-laranja); color: #fff; }
 .ajuda-corpo { padding: 2px 0 16px; display: grid; gap: 14px; justify-items: start; }
+.ajuda-sobre { margin: 0; max-width: 65ch; line-height: 1.55; color: var(--text-muted); }
 .ajuda-quem { font-size: 12.5px; font-weight: 800; background: var(--dc-teal-fundo); color: var(--dc-teal-texto); border-radius: 999px; padding: 5px 12px; }
 .ajuda-corpo ol { list-style: none; counter-reset: passo; margin: 0; padding: 0; display: grid; gap: 12px; line-height: 1.55; max-width: 65ch; }
 .ajuda-corpo li { counter-increment: passo; position: relative; padding-left: 40px; min-height: 28px; }
