@@ -3,10 +3,11 @@ import { getCurrentUser } from "@/lib/auth/dal";
 
 // Manual do app. Ao mudar uma função de tela, ajuste o texto aqui também.
 type Topico = { titulo: string; onde?: { href: string; label: string }; passos: string[]; quem?: string };
-type Secao = { id: string; titulo: string; resumo: string; icone: string; intro?: string; topicos: Topico[] };
+type Secao = { id: string; titulo: string; resumo: string; icone: string; intro?: string; dica: string; topicos: Topico[] };
 
 const COMECO: Secao = {
   id: "comeco",
+  dica: "Ative os avisos logo no primeiro acesso: é por eles que o DiaCheck lembra você.",
   resumo: "Instalar, avisos e menu",
   icone: "M5 12h14M13 6l6 6-6 6",
   titulo: "Primeiros passos",
@@ -19,6 +20,7 @@ const COMECO: Secao = {
 
 const DIA: Secao = {
   id: "dia",
+  dica: "Marque a tarefa na hora em que terminar. Deixar para o fim do turno é o que mais faz esquecer.",
   resumo: "Checklists, diário e anomalias",
   icone: "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11",
   titulo: "O dia a dia",
@@ -36,6 +38,7 @@ const DIA: Secao = {
 
 const PEDIDOS: Secao = {
   id: "pedidos",
+  dica: "Confira o que chegou e confirme o recebimento. Sem isso o pedido continua em aberto.",
   resumo: "Requisições, contagem e perdas",
   icone: "M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
   titulo: "Pedidos, estoque e caixa",
@@ -52,6 +55,7 @@ const PEDIDOS: Secao = {
 
 const ACOMPANHAR: Secao = {
   id: "acompanhar",
+  dica: "Quer saber como você está indo? Minha evolução mostra sua sequência de dias completos.",
   resumo: "Histórico, escala e fichas",
   icone: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   titulo: "Acompanhamento e consulta",
@@ -64,6 +68,7 @@ const ACOMPANHAR: Secao = {
 
 const AJUDA: Secao = {
   id: "suporte",
+  dica: "Respondeu e o problema continua? Escreva no mesmo chamado, que ele reabre.",
   resumo: "Abrir um chamado",
   icone: "M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
   titulo: "Precisa de ajuda?",
@@ -82,9 +87,10 @@ export default async function AjudaPage() {
   return (
     <div className="ajuda">
       <header className="ajuda-capa">
-        <span className="ajuda-capa-selo">Guia do app</span>
-        <h1>Como usar o DiaCheck</h1>
-        <p>Do primeiro acesso à rotina do turno. Escolha um assunto.</p>
+        {/* eslint-disable-next-line @next/next/no-img-element -- logo do próprio app */}
+        <img src="/diacheck-logo-dark.png" alt="DiaCheck" width={190} height={43} />
+        <h1>Tudo em ordem, do começo ao <span>fim do dia.</span></h1>
+        <p>O guia do app para a sua rotina. Escolha um assunto.</p>
       </header>
 
       <nav className="ajuda-indice" aria-label="Seções">
@@ -103,7 +109,10 @@ export default async function AjudaPage() {
         <section key={s.id} id={s.id}>
           <div className="ajuda-titulo">
             <Icone d={s.icone} />
-            <h2>{s.titulo}</h2>
+            <div>
+              <span className="ajuda-olho">Guia · {s.resumo}</span>
+              <h2>{s.titulo}</h2>
+            </div>
           </div>
           {s.intro && <p className="ajuda-intro">{s.intro}</p>}
           <div className="ajuda-lista">
@@ -115,7 +124,7 @@ export default async function AjudaPage() {
                   </summary>
                   <div className="ajuda-corpo">
                     {t.quem && <span className="ajuda-quem">{t.quem}</span>}
-                    <ul>
+                    <ol>
                       {t.passos.map((p) => {
                         // O começo antes dos dois-pontos ("No iPhone:", "N/A:") é o rótulo do passo.
                         const corte = p.indexOf(": ");
@@ -125,7 +134,7 @@ export default async function AjudaPage() {
                           </li>
                         );
                       })}
-                    </ul>
+                    </ol>
                     {/* Telas de operação nem sempre valem para o RH */}
                     {t.onde && user.profile !== "rh" && <Link href={t.onde.href} className="ajuda-ir">{t.onde.label} →</Link>}
                   </div>
@@ -133,8 +142,17 @@ export default async function AjudaPage() {
               );
             })}
           </div>
+          <p className="ajuda-dica">{s.dica}</p>
         </section>
       ))}
+
+      <footer className="ajuda-rodape">
+        {/* eslint-disable-next-line @next/next/no-img-element -- logo do próprio app */}
+        <img className="claro" src="/diacheck-logo.png" alt="DiaCheck" width={130} height={30} />
+        {/* eslint-disable-next-line @next/next/no-img-element -- logo do próprio app */}
+        <img className="escuro" src="/diacheck-logo-dark.png" alt="DiaCheck" width={130} height={30} />
+        <span>diacheck.app.br</span>
+      </footer>
     </div>
   );
 }
