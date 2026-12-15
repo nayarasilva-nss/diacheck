@@ -128,6 +128,7 @@ function ConferirForm({ requisicao, onDone }: { requisicao: Requisicao; onDone: 
             <QuantidadeStepper
               value={qtds[item.id] ?? 0}
               unidade={item.unidadeMedida}
+              referencia={Number(item.qtdPedida)}
               onChange={(v) => setQtds((prev) => ({ ...prev, [item.id]: v }))}
             />
           </div>
@@ -178,6 +179,7 @@ function ReceberForm({ requisicao, onDone }: { requisicao: Requisicao; onDone: (
             <QuantidadeStepper
               value={qtds[item.id] ?? 0}
               unidade={item.unidadeMedida}
+              referencia={Number(item.qtdConferida ?? item.qtdPedida)}
               onChange={(v) => setQtds((prev) => ({ ...prev, [item.id]: v }))}
             />
           </div>

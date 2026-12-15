@@ -4,7 +4,9 @@ import { useState, useTransition } from "react";
 import { updateCatalogItem, deleteCatalogItem } from "@/lib/actions/catalog";
 import { DeleteButton } from "./DeleteButton";
 
-const UNIT_MEASURES = ["kg", "g", "un", "L", "ml", "cx", "pct"] as const;
+import { MEDIDAS } from "@/lib/medidas";
+
+const UNIT_MEASURES = MEDIDAS;
 
 type CatalogItem = {
   id: number;

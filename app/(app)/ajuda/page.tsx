@@ -177,9 +177,10 @@ const PEDIDOS: Secao = {
       passos: [
         "Toque em + e escolha Requisição, ou abra Requisições e Nova requisição.",
         "Escolha interna ou externa e busque os itens pelo nome.",
-        "Informe a quantidade. Se o item não existir, use Item personalizado.",
+        "Informe a quantidade na medida do item: kg, L, un, caixa ou pacote. Peso é sempre em kg e líquido em litro: 500 g = 0,5 kg; 250 ml = 0,25 L. Se o item não existir, use Item personalizado.",
         "Se for um complemento de um pedido já enviado, indique que é excedente.",
         "Envie e acompanhe o status na lista.",
+        "Quem confere digita o que saiu também em kg ou L. A balança mostra gramas: 9500 g são 9,5 kg. Se o número parecer em gramas, o app avisa e oferece a conta feita.",
         "Quando chegar, toque em Confirmar o que chegou e anote faltas ou itens danificados.",
       ],
     },

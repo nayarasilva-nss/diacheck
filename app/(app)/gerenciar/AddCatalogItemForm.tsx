@@ -3,7 +3,9 @@
 import { useRef, useState, useTransition } from "react";
 import { createCatalogItem } from "@/lib/actions/catalog";
 
-const UNIT_MEASURES = ["kg", "g", "un", "L", "ml", "cx", "pct"] as const;
+import { MEDIDAS } from "@/lib/medidas";
+
+const UNIT_MEASURES = MEDIDAS;
 
 export function AddCatalogItemForm({
   categories,

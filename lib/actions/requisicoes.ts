@@ -1,5 +1,6 @@
 "use server";
 
+import { MEDIDAS, medidaMenor, pareceGramas } from "@/lib/medidas";
 import { isGestorProfile } from "@/lib/auth/profile";
 import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -12,17 +13,24 @@ import { canConferirRequisicao, canRequestExterna, canRequestInterna } from "@/l
 import type { RequisicaoTipo } from "@/lib/auth/requisicoes";
 import { db } from "@/lib/db";
 import { enviarPush, idsDosGerentesDaUnidade, idsDosGestores } from "@/lib/push";
-import { requisicoes, requisicaoItens, catalogItems, catalogUnitMeasureEnum } from "@/lib/db/schema";
+import { requisicoes, requisicaoItens, catalogItems } from "@/lib/db/schema";
 import { addHistoryEntry } from "@/lib/data/history";
 import { resolveRequisicaoScope, linkWindowCutoff } from "@/lib/data/requisicoes";
 import { checklistDayForInstant, checklistDayISO } from "@/lib/date-utils";
 
 export type ActionState = { error?: string } | undefined;
 
-const UNIT_MEASURES = catalogUnitMeasureEnum.enumValues;
+const UNIT_MEASURES = MEDIDAS; // g e ml não entram mais (lib/medidas.ts)
 
 function isValidUnitMeasure(value: string): value is (typeof UNIT_MEASURES)[number] {
   return (UNIT_MEASURES as readonly string[]).includes(value);
+}
+
+const fmt = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
+
+/** A mensagem de quando a quantidade foi digitada em gramas (ou ml) num campo em kg (ou L). */
+function erroGramas(nome: string, valor: number, medida: string, referencia: number, de = "pedidos") {
+  return `${nome}: ${fmt(valor)} ${medida} para ${fmt(referencia)} ${medida} ${de}. Parece que foi digitado em ${medidaMenor(medida)}: em ${medida} são ${fmt(valor / 1000)}. Corrija e confirme de novo.`;
 }
 
 function revalidateRequisicaoViews() {
@@ -415,6 +423,8 @@ export async function conferirRequisicao(
     .from(requisicaoItens)
     .where(eq(requisicaoItens.requisicaoId, id));
 
+  // tudo conferido antes de gravar a primeira linha: um erro não deixa metade gravada
+  const conferidas = new Map<number, number>();
   for (const item of itens) {
     // o que vai por Compras não passa pelo Empório: não se confere aqui
     if (existing.tipo === "externa" && item.destino === "compras") continue;
@@ -423,6 +433,15 @@ export async function conferirRequisicao(
     if (!Number.isFinite(qtdConferida) || qtdConferida < 0) {
       return { error: "Quantidade conferida inválida" };
     }
+    // 15/12/2026: a balança mostra gramas e o campo é em kg — 9500 num pedido de 5 kg baixava 9,5 toneladas no ERP
+    if (pareceGramas(item.unidadeMedida, qtdConferida, Number(item.qtdPedida))) {
+      return { error: erroGramas(item.nome, qtdConferida, item.unidadeMedida, Number(item.qtdPedida)) };
+    }
+    conferidas.set(item.id, qtdConferida);
+  }
+  for (const item of itens) {
+    const qtdConferida = conferidas.get(item.id);
+    if (qtdConferida === undefined) continue;
     await db
       .update(requisicaoItens)
       .set({ qtdConferida: qtdConferida.toFixed(3) })
@@ -500,6 +519,9 @@ export async function receberRequisicao(
     const raw = formData.get(`qtd-${item.id}`);
     const qtd = raw !== null ? Number(raw) : Number(item.qtdConferida ?? item.qtdPedida);
     if (!Number.isFinite(qtd) || qtd < 0) return { error: "Quantidade recebida inválida" };
+    if (pareceGramas(item.unidadeMedida, qtd, Number(item.qtdConferida ?? item.qtdPedida))) {
+      return { error: erroGramas(item.nome, qtd, item.unidadeMedida, Number(item.qtdConferida ?? item.qtdPedida), "enviados") };
+    }
     await db
       .update(requisicaoItens)
       .set({ qtdRecebida: qtd.toFixed(3) })

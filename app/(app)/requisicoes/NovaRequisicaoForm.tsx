@@ -1,5 +1,6 @@
 "use client";
 
+import { MEDIDAS } from "@/lib/medidas";
 import { useMemo, useState, useTransition } from "react";
 import { createRequisicao, updateRequisicao } from "@/lib/actions/requisicoes";
 import { QuantidadeStepper } from "./QuantidadeStepper";
@@ -359,7 +360,7 @@ export function NovaRequisicaoForm({
             placeholder="Nome do item"
           />
           <select value={customUnidade} onChange={(e) => setCustomUnidade(e.target.value)}>
-            {["kg", "g", "un", "L", "ml", "cx", "pct"].map((u) => (
+            {MEDIDAS.map((u) => (
               <option key={u} value={u}>
                 {u}
               </option>

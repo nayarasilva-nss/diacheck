@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { medidaMenor, pareceGramas } from "@/lib/medidas";
 
 function stepFor(unidade: string) {
   return unidade === "kg" || unidade === "L" ? 0.5 : 1;
@@ -30,12 +31,15 @@ export function QuantidadeStepper({
   unidade,
   onChange,
   name,
+  referencia,
 }: {
   value: number;
   unidade: string;
   onChange: (value: number) => void;
   /** Set for an uncontrolled field (e.g. inside a plain <form> submit) instead of a controlled one. */
   name?: string;
+  /** O pedido (na conferência) ou o enviado (no recebimento): com ele, 100 vezes mais vira aviso de gramas. */
+  referencia?: number;
 }) {
   const step = stepFor(unidade);
   const [text, setText] = useState(toDisplay(value));
@@ -63,7 +67,12 @@ export function QuantidadeStepper({
     onChange(Math.max(0, parsed));
   }
 
+  // 15/12/2026: a balança mostra gramas e o campo é em kg — avisa e oferece a conta feita
+  const emGramas = pareceGramas(unidade, value, referencia);
+  const corrigido = round(value / 1000);
+
   return (
+    <div>
     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
       <button
         type="button"
@@ -113,6 +122,16 @@ export function QuantidadeStepper({
         +
       </button>
       <span style={{ fontSize: 12, color: "var(--text-muted)", flexShrink: 0 }}>{unidade}</span>
+    </div>
+    {emGramas && (
+      <div role="alert" style={{ marginTop: 6, fontSize: 13, color: "var(--danger, #b42318)", maxWidth: 260 }}>
+        {toDisplay(value)} {unidade}? Parece que está em {medidaMenor(unidade)}.{" "}
+        <button type="button" onClick={() => onChange(corrigido)}
+          style={{ border: 0, background: "none", padding: 0, color: "inherit", textDecoration: "underline", fontWeight: 700, cursor: "pointer", fontSize: 13 }}>
+          Usar {toDisplay(corrigido)} {unidade}
+        </button>
+      </div>
+    )}
     </div>
   );
 }

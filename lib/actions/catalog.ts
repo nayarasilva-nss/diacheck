@@ -1,14 +1,15 @@
 "use server";
 
+import { MEDIDAS } from "@/lib/medidas";
 import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireGestor } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
-import { catalogCategories, catalogItems, catalogUnitMeasureEnum } from "@/lib/db/schema";
+import { catalogCategories, catalogItems } from "@/lib/db/schema";
 
 export type ActionState = { error?: string } | undefined;
 
-const UNIT_MEASURES = catalogUnitMeasureEnum.enumValues;
+const UNIT_MEASURES = MEDIDAS; // g e ml não entram mais (lib/medidas.ts)
 
 function revalidateCatalogViews() {
   revalidatePath("/gerenciar");
