@@ -1,3 +1,4 @@
+import { agendaVisivel, ocorrencias } from "@/lib/data/agenda";
 import Link from "next/link";
 import { isGestorProfile } from "@/lib/auth/profile";
 import { getCurrentUser } from "@/lib/auth/dal";
@@ -97,6 +98,8 @@ export default async function HojePage({
     ]);
   const painelDateLabel = new Date(`${painelDate}T00:00:00`).toLocaleDateString("pt-BR");
 
+  const compromissos = ocorrencias(await agendaVisivel(user), todayISO(), todayISO());
+
   const totalItems = checklists.reduce((sum, c) => sum + c.items.length, 0);
   const doneItems = checklists.reduce(
     (sum, c) => sum + c.items.filter((i) => i.status !== "pending").length,
@@ -126,6 +129,16 @@ export default async function HojePage({
 
       <div className="hoje-layout">
         <div className="hoje-column">
+          {compromissos.length > 0 && (
+            <div className="tone-card" style={{ marginBottom: 16 }}>
+              <div className="tone-label">Na agenda hoje</div>
+              {compromissos.map(({ evento: e }) => (
+                <Link key={e.id} href={`/agenda?dia=${todayISO()}`} className="quick-action-row">
+                  <span>{e.hora ? `${e.hora} · ` : ""}{e.titulo}</span><span>Ver →</span>
+                </Link>
+              ))}
+            </div>
+          )}
           {temPendLoja && pendLoja && (
             <div className="tone-card warn" style={{ marginBottom: 16 }}>
               <div className="tone-label">Pendências da loja</div>

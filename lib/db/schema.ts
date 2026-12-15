@@ -1075,3 +1075,31 @@ export const supportTicketMessages = pgTable("support_ticket_messages", {
   body: text("body").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+// Agenda da empresa (ver lib/agenda.ts). "alcance" diz quem vê: "eu" (só quem criou),
+// "pessoas" (as de agendaPessoas), "unidade" (quem é da unitId) ou "todos".
+export const agendaEventos = pgTable("agenda_eventos", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  createdById: integer("created_by_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  titulo: varchar("titulo", { length: 160 }).notNull(),
+  detalhe: text("detalhe").notNull().default(""),
+  local: varchar("local", { length: 160 }).notNull().default(""),
+  date: date("date", { mode: "string" }).notNull(),
+  // "HH:MM" (Brasília); nulo = o dia todo
+  hora: varchar("hora", { length: 5 }),
+  alcance: varchar("alcance", { length: 10 }).notNull(),
+  unitId: integer("unit_id").references(() => units.id, { onDelete: "cascade" }),
+  // "nao" | "semanal" | "mensal"
+  repete: varchar("repete", { length: 10 }).notNull().default("nao"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const agendaPessoas = pgTable(
+  "agenda_pessoas",
+  {
+    eventoId: integer("evento_id").notNull().references(() => agendaEventos.id, { onDelete: "cascade" }),
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  },
+  (t) => [uniqueIndex("agenda_pessoas_idx").on(t.eventoId, t.userId)],
+);

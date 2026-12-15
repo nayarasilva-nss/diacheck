@@ -6,7 +6,9 @@ import { enviarPushUmaVez } from "@/lib/push";
 import { fechamentosDia, planoAcoes, planosAcao, pushInscricoes, rotinasPessoais, users } from "@/lib/db/schema";
 import { getMinhasRotinas } from "@/lib/data/rotinas";
 import { minutesIntoChecklistDay } from "@/lib/checklist-scoring";
-import { checklistDayISO } from "@/lib/date-utils";
+import { checklistDayISO, todayISO } from "@/lib/date-utils";
+import { eventosDaEmpresa, ocorrencias } from "@/lib/data/agenda";
+import { podeVer, somarDias } from "@/lib/agenda";
 
 /**
  * Lembretes de checklist por push, chamados a cada ~10 minutos por um
@@ -92,5 +94,29 @@ export async function GET(req: Request) {
       if (await enviarPushUmaVez(id, `fechar-dia:${hoje}`, { titulo: "Hora de fechar o dia", corpo: "Veja o resumo do dia e feche o turno.", url: "/resumo-do-dia", tag: "fechar-dia" })) fechar++;
     }
   }
-  return Response.json({ ok: true, prazo, atraso, rotinas, fechar, acoesAvisadas, verificacoes });
+  // Agenda: um aviso na véspera (a partir das 18h) e outro uma hora antes; sem horário, às 8h do dia.
+  let compromissos = 0;
+  const dia = todayISO();
+  const amanha = somarDias(dia, 1);
+  const minutos = minutesIntoChecklistDay(new Date()) % (24 * 60);
+  for (const org of orgs) {
+    const eventos = await eventosDaEmpresa(org.id);
+    if (eventos.length === 0) continue;
+    const gente = await db.select({ id: users.id, profile: users.profile, unitId: users.unitId }).from(users).where(eq(users.organizationId, org.id));
+    for (const { dia: quando, evento: e } of ocorrencias(eventos, dia, amanha)) {
+      const [h, m] = (e.hora ?? "08:00").split(":").map(Number);
+      const faltam = h * 60 + m - minutos;
+      let aviso: { chave: string; titulo: string } | null = null;
+      if (quando === amanha && minutos >= 18 * 60) aviso = { chave: "vespera", titulo: "Amanhã na agenda" };
+      else if (quando === dia && (e.hora ? faltam > 0 && faltam <= 60 : minutos >= 8 * 60)) aviso = { chave: "hoje", titulo: e.hora ? "Daqui a pouco" : "Hoje na agenda" };
+      if (!aviso) continue;
+      // Gestor vê tudo, mas só é lembrado do que é dele (criou, foi chamado ou é da empresa toda).
+      const destino = gente.filter((u) => podeVer(e, { ...u, profile: "lider" }));
+      for (const u of destino) {
+        if (await enviarPushUmaVez(u.id, `agenda-${aviso.chave}:${e.id}:${quando}`, { titulo: aviso.titulo, corpo: `${e.titulo}${e.hora ? ` às ${e.hora}` : ""}`, url: `/agenda?dia=${quando}`, tag: `agenda-${e.id}` })) compromissos++;
+      }
+    }
+  }
+
+  return Response.json({ ok: true, compromissos, prazo, atraso, rotinas, fechar, acoesAvisadas, verificacoes });
 }

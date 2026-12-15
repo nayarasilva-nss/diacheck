@@ -39,6 +39,7 @@ function buildGroups(
         label: "OPERAÇÃO",
         items: [
           { href: "/hoje", label: "Hoje" },
+          { href: "/agenda", label: "Agenda" },
           { href: "/anomalias", label: "Anomalias" },
           { href: "/diario-de-bordo", label: "Diário de bordo" },
           { href: "/planos-de-acao", label: "Planos de ação" },
@@ -56,6 +57,7 @@ function buildGroups(
         { href: "/hoje", label: "Hoje" },
         { href: "/checklist", label: "Checklists" },
         { href: "/diario-de-bordo", label: "Diário de bordo" },
+        { href: "/agenda", label: "Agenda" },
         { href: "/rotinas", label: "Minhas rotinas" },
         { href: "/resumo-do-dia", label: "Resumo do dia" },
       ],
@@ -112,6 +114,7 @@ function buildGroups(
 }
 
 const DESCRICOES: Record<string, string> = {
+  "/agenda": "Reuniões e compromissos",
   "/rotinas": "Listas só suas, com lembrete",
   "/planos-de-acao": "Ciclo PDCA: ações, prazos e verificação",
   "/exportar": "Baixar registros em planilha",

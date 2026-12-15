@@ -65,6 +65,18 @@ const DIA: Secao = {
       ],
     },
     {
+      titulo: "Agenda",
+      sobre: "Reuniões, visitas e datas como a dedetização, num calendário só.",
+      onde: { href: "/agenda", label: "Abrir a Agenda" },
+      passos: [
+        "Toque em um dia para ver o que está marcado nele. O que é de hoje também aparece na tela Hoje.",
+        "Para marcar, toque em + Novo compromisso e preencha o que é, a data e o horário.",
+        "Líderes marcam para si. Gerentes marcam também para a equipe e a unidade.",
+        "Se for algo fixo, escolha repetir toda semana ou todo mês.",
+        "Com as notificações ativas, você é avisado quando é incluído, na véspera e antes do horário.",
+      ],
+    },
+    {
       titulo: "Fazer um checklist",
       sobre: "É a lista de tarefas da sua função. Cada marcação fica registrada com seu nome e horário.",
       onde: { href: "/checklist", label: "Abrir Checklists" },
