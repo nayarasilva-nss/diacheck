@@ -59,6 +59,7 @@ const DIA: Secao = {
       sobre: "A primeira tela do dia. Serve para você saber por onde começar.",
       onde: { href: "/hoje", label: "Abrir Hoje" },
       passos: [
+        "No quadro Agenda estão os compromissos de hoje e dos próximos 7 dias. Toque em um para ver os detalhes.",
         "Veja os seus checklists e quanto falta de cada um.",
         "Confira as pendências da loja e toque nelas para resolver.",
         "Volte aqui antes de ir embora para ver se não ficou nada para trás.",
