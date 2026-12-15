@@ -1,4 +1,5 @@
 import { agendaVisivel, ocorrencias } from "@/lib/data/agenda";
+import { somarDias } from "@/lib/agenda";
 import Link from "next/link";
 import { isGestorProfile } from "@/lib/auth/profile";
 import { getCurrentUser } from "@/lib/auth/dal";
@@ -98,7 +99,9 @@ export default async function HojePage({
     ]);
   const painelDateLabel = new Date(`${painelDate}T00:00:00`).toLocaleDateString("pt-BR");
 
-  const compromissos = ocorrencias(await agendaVisivel(user), todayISO(), todayISO());
+  // Os de hoje aparecem todos; dos próximos dias, só o suficiente para completar cinco.
+  const semana = ocorrencias(await agendaVisivel(user), todayISO(), somarDias(todayISO(), 7));
+  const compromissos = semana.slice(0, Math.max(5, semana.filter((o) => o.dia === todayISO()).length));
 
   const totalItems = checklists.reduce((sum, c) => sum + c.items.length, 0);
   const doneItems = checklists.reduce(
@@ -129,16 +132,22 @@ export default async function HojePage({
 
       <div className="hoje-layout">
         <div className="hoje-column">
-          {compromissos.length > 0 && (
-            <div className="tone-card" style={{ marginBottom: 16 }}>
-              <div className="tone-label">Na agenda hoje</div>
-              {compromissos.map(({ evento: e }) => (
-                <Link key={e.id} href={`/agenda?dia=${todayISO()}`} className="quick-action-row">
-                  <span>{e.hora ? `${e.hora} · ` : ""}{e.titulo}</span><span>Ver →</span>
-                </Link>
-              ))}
-            </div>
-          )}
+          <div className="tone-card" style={{ marginBottom: 16 }}>
+            <div className="tone-label">Agenda</div>
+            {compromissos.length === 0 && <p className="rotina-vazio">Nada marcado nos próximos 7 dias.</p>}
+            {compromissos.map(({ dia, evento: e }) => (
+              <Link key={`${e.id}-${dia}`} href={`/agenda?dia=${dia}`} className="quick-action-row">
+                <span>
+                  <strong>{dia === todayISO() ? "Hoje" : dia === somarDias(todayISO(), 1) ? "Amanhã" : `${dia.slice(8)}/${dia.slice(5, 7)}`}</strong>
+                  {e.hora ? ` ${e.hora}` : ""} · {e.titulo}
+                </span>
+                <span>Ver →</span>
+              </Link>
+            ))}
+            <Link href="/agenda" className="quick-action-row">
+              <span>Abrir o calendário e marcar</span><span>→</span>
+            </Link>
+          </div>
           {temPendLoja && pendLoja && (
             <div className="tone-card warn" style={{ marginBottom: 16 }}>
               <div className="tone-label">Pendências da loja</div>
