@@ -170,6 +170,8 @@ export const users = pgTable(
     name: varchar("name", { length: 255 }).notNull(),
     username: varchar("username", { length: 255 }).notNull(),
     passwordHash: text("password_hash").notNull(),
+    // Quando a senha foi trocada pela última vez: sessões emitidas antes disso deixam de valer.
+    senhaAlteradaEm: timestamp("senha_alterada_em", { withTimezone: true }),
     profile: profileEnum("profile").notNull(),
     unitId: integer("unit_id").references(() => units.id, {
       onDelete: "set null",
@@ -1115,4 +1117,16 @@ export const limitesAcesso = pgTable("limites_acesso", {
   chave: varchar("chave", { length: 200 }).primaryKey(),
   contagem: integer("contagem").notNull().default(0),
   expiraEm: timestamp("expira_em", { withTimezone: true }).notNull(),
+});
+
+// Links de redefinição de senha: o gestor gera, a própria pessoa cria a senha nova.
+// Guarda só o resumo (hash) do código, nunca o código; vale uma vez e por 24 horas.
+export const redefinicoesSenha = pgTable("redefinicoes_senha", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
+  criadoPorId: integer("criado_por_id").references(() => users.id, { onDelete: "set null" }),
+  expiraEm: timestamp("expira_em", { withTimezone: true }).notNull(),
+  usadoEm: timestamp("usado_em", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });

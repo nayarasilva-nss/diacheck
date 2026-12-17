@@ -34,6 +34,7 @@ export const getSessionUser = cache(async () => {
       jobFunctionName: jobFunctions.name,
       checklistObrigatorio: users.checklistObrigatorio,
       requisicaoUnidadesExtras: users.requisicaoUnidadesExtras,
+      senhaAlteradaEm: users.senhaAlteradaEm,
       organizationId: users.organizationId,
       organizationName: organizations.name,
       organizationSlug: organizations.slug,
@@ -49,7 +50,14 @@ export const getSessionUser = cache(async () => {
 
   const user = rows[0];
   if (!user) {
-    redirect("/login");
+    redirect("/api/sessao-expirada");
+  }
+
+  // Senha trocada depois que esta sessão começou: quem estava logado com a senha antiga sai.
+  // (iat é em segundos; a folga de 1 s evita derrubar quem entrou logo depois de trocar.)
+  const emitidaEm = (session as { iat?: number }).iat;
+  if (user.senhaAlteradaEm && emitidaEm && (emitidaEm + 1) * 1000 <= user.senhaAlteradaEm.getTime()) {
+    redirect("/api/sessao-expirada");
   }
 
   return user;

@@ -177,7 +177,7 @@ export async function updateUser(
       folgaDias,
       requisicaoUnidadesExtras,
       checklistObrigatorio,
-      ...(passwordHash ? { passwordHash } : {}),
+      ...(passwordHash ? { passwordHash, senhaAlteradaEm: new Date() } : {}),
     })
     .where(and(eq(users.id, id), eq(users.organizationId, gestor.organizationId)));
 

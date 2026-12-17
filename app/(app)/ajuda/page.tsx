@@ -20,6 +20,8 @@ const COMECO: Secao = {
         "No Android: abra no Chrome, toque no menu ⋮ e em Adicionar à tela inicial.",
         "Abra pelo ícone novo, entre com seu usuário e senha.",
         "Seu usuário e sua senha são pessoais. O que for marcado neles fica registrado no seu nome.",
+        "Esqueceu a senha? Peça ao seu gestor: ele gera um link só seu (vale 24 horas e funciona uma vez). Abra o link no celular e escolha a senha nova; o gestor nunca vê a sua senha.",
+        "Quando a senha é trocada, quem estava com a senha antiga é desconectado e precisa entrar de novo.",
         "Errou a senha várias vezes? Depois de 8 erros o acesso daquele usuário fica bloqueado por 15 minutos. Espere e tente de novo, ou peça ao gestor para trocar a senha.",
         "Senha nova tem pelo menos 8 caracteres e não pode ser uma senha comum (como 12345678) nem igual ao usuário. Senhas antigas continuam valendo.",
       ],

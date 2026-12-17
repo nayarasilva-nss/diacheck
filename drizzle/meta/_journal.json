@@ -442,6 +442,13 @@
       "when": 1797539690677,
       "tag": "0062_isolamento_empresas",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797540866580,
+      "tag": "0063_redefinicao_senha",
+      "breakpoints": true
     }
   ]
 }

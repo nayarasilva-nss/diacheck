@@ -238,6 +238,12 @@ button {
   margin-bottom: 16px;
 }
 
+.login-ok {
+  color: var(--success, #2e7d32);
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
 /* Forms */
 .form-group {
   margin-bottom: 20px;

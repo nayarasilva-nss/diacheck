@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { updateUser, deleteUser } from "@/lib/actions/manage";
+import { gerarLinkRedefinicao } from "@/lib/actions/redefinicao";
 import { DeleteButton } from "./DeleteButton";
 
 const PROFILE_LABELS: Record<string, string> = {
@@ -42,6 +43,28 @@ export function UserRow({
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [isPending, startTransition] = useTransition();
+  const [link, setLink] = useState<string | undefined>();
+  const [linkErro, setLinkErro] = useState<string | undefined>();
+  const [copiado, setCopiado] = useState(false);
+
+  function gerarLink() {
+    startTransition(async () => {
+      const r = await gerarLinkRedefinicao(user.id);
+      setLink(r?.link);
+      setLinkErro(r?.error);
+      setCopiado(false);
+    });
+  }
+
+  async function copiar() {
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopiado(true);
+    } catch {
+      setLinkErro("Não consegui copiar. Selecione o link e copie à mão.");
+    }
+  }
 
   if (!editing) {
     const extras = units.filter((u) => user.requisicaoUnidadesExtras.includes(u.id)).map((u) => u.name);
@@ -58,6 +81,9 @@ export function UserRow({
                 <button className="btn-small" type="button" onClick={() => setEditing(true)}>
                   Editar
                 </button>
+                <button className="btn-small" type="button" onClick={gerarLink} disabled={isPending}>
+                  Nova senha
+                </button>
                 <DeleteButton action={deleteUser} id={user.id} confirmText={`Deletar o usuário "${user.name}"?`} />
               </>
             )}
@@ -72,6 +98,17 @@ export function UserRow({
           )}
           {extras.length > 0 && <span className="modelo-badge">requisições também de {extras.join(", ")}</span>}
         </div>
+        {linkErro && <p className="login-error" style={{ marginTop: 8 }}>{linkErro}</p>}
+        {link && (
+          <div className="form-group" style={{ marginTop: 12 }}>
+            <label htmlFor={`link-${user.id}`}>Link para {user.name.split(" ")[0]} criar a senha (vale 24 horas, uma vez)</label>
+            <input id={`link-${user.id}`} readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
+            <div className="inline-form-buttons" style={{ marginTop: 8 }}>
+              <button type="button" className="btn-small" onClick={copiar}>{copiado ? "Copiado!" : "Copiar link"}</button>
+              <a className="btn-small" target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`Oi! Crie sua senha nova no DiaCheck por este link (vale por 24 horas): ${link}`)}`}>Enviar pelo WhatsApp</a>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
