@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { updateUnit, deleteUnit } from "@/lib/actions/manage";
+import { alternarUnidadeAtiva, updateUnit, deleteUnit } from "@/lib/actions/manage";
 import { DeleteButton } from "./DeleteButton";
 
 export function UnitRow({
@@ -9,7 +9,7 @@ export function UnitRow({
   pessoas,
   noErp,
 }: {
-  unit: { id: number; name: string };
+  unit: { id: number; name: string; ativa: boolean };
   pessoas: number;
   noErp: boolean;
 }) {
@@ -19,7 +19,7 @@ export function UnitRow({
 
   if (!editing) {
     return (
-      <div className="modelo-card">
+      <div className="modelo-card" style={unit.ativa ? undefined : { opacity: 0.6 }}>
         <div className="modelo-card-topo">
           <div className="modelo-card-titulo static">
             <span className="modelo-nome">{unit.name}</span>
@@ -27,6 +27,20 @@ export function UnitRow({
           <div className="list-item-actions">
             <button className="btn-small" type="button" onClick={() => setEditing(true)}>
               Renomear
+            </button>
+            <button
+              className="btn-small"
+              type="button"
+              disabled={isPending}
+              onClick={() => {
+                if (unit.ativa && !window.confirm(`Desativar "${unit.name}"? Ela some das listas de escolha, mas o histórico fica guardado. Dá para reativar depois.`)) return;
+                startTransition(async () => {
+                  const result = await alternarUnidadeAtiva(unit.id, !unit.ativa);
+                  setError(result?.error);
+                });
+              }}
+            >
+              {unit.ativa ? "Desativar" : "Reativar"}
             </button>
             <DeleteButton
               action={deleteUnit}
@@ -38,7 +52,9 @@ export function UnitRow({
         <div className="modelo-badges sem-recuo">
           <span className="modelo-badge">{pessoas} {pessoas === 1 ? "pessoa" : "pessoas"}</span>
           <span className={`modelo-badge${noErp ? " daily" : ""}`}>{noErp ? "ligada ao ERP" : "sem ligação com o ERP"}</span>
+          {!unit.ativa && <span className="modelo-badge">desativada</span>}
         </div>
+        {error && <p className="login-error">{error}</p>}
       </div>
     );
   }

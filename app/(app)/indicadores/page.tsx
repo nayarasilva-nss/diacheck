@@ -1,5 +1,5 @@
 import { requireGestor } from "@/lib/auth/dal";
-import { getJobFunctions, getUnits } from "@/lib/data/units";
+import { getJobFunctions, getUnits, comRotuloDeAtiva } from "@/lib/data/units";
 import { getPainelGestor, type DayPoint } from "@/lib/data/painel";
 import { checklistDayISO, daysBeforeISO } from "@/lib/date-utils";
 
@@ -50,7 +50,7 @@ export default async function IndicadoresPage({
   const funcaoId = sp.funcao ? Number(sp.funcao) : null;
 
   const [units, jobFunctions, { totals, ranking, evolution, unidades }] = await Promise.all([
-    getUnits(orgId),
+    getUnits(orgId, { todas: true }).then(comRotuloDeAtiva),
     getJobFunctions(orgId),
     getPainelGestor(orgId, from, to, unitId, funcaoId),
   ]);

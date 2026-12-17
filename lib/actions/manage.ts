@@ -241,6 +241,28 @@ export async function updateUnit(
   revalidateManageViews();
 }
 
+/** Desativa (a unidade fechou) ou reativa. Desativada some das telas de escolha, mas o histórico fica.
+ * Não deixa desativar enquanto houver gente cadastrada nela: antes é preciso transferir. */
+export async function alternarUnidadeAtiva(id: number, ativar: boolean): Promise<ActionState> {
+  const gestor = await requireGestor();
+  if (!id || !gestor.organizationId) return { error: "Conta sem empresa associada" };
+  const [unidade] = await db
+    .select({ id: units.id })
+    .from(units)
+    .where(and(eq(units.id, id), eq(units.organizationId, gestor.organizationId)))
+    .limit(1);
+  if (!unidade) return { error: "Unidade não encontrada" };
+  if (!ativar) {
+    const gente = await db.select({ id: users.id }).from(users).where(and(eq(users.organizationId, gestor.organizationId), eq(users.unitId, id)));
+    if (gente.length > 0) {
+      return { error: `Ainda há ${gente.length} ${gente.length === 1 ? "pessoa" : "pessoas"} nesta unidade. Transfira antes de desativar.` };
+    }
+  }
+  await db.update(units).set({ active: ativar }).where(and(eq(units.id, id), eq(units.organizationId, gestor.organizationId)));
+  revalidateManageViews();
+  revalidatePath("/", "layout");
+}
+
 export async function deleteUnit(formData: FormData) {
   const gestor = await requireGestor();
   const id = Number(formData.get("id"));

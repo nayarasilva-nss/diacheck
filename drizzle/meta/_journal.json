@@ -414,6 +414,13 @@
       "when": 1797378000000,
       "tag": "0058_medidas_kg_litro",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797528552798,
+      "tag": "0059_unidades_ativas",
+      "breakpoints": true
     }
   ]
 }

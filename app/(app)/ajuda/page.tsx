@@ -156,7 +156,7 @@ const DIA: Secao = {
       passos: [
         "Antes de começar, abra o menu e escolha a unidade de hoje.",
         "Faça os checklists e registros normalmente: eles contam na unidade escolhida, e desmarcar ali não mexe no que você fez na sua unidade.",
-        "Confira a unidade escolhida antes de enviar um pedido.",
+        "Confira a unidade escolhida antes de enviar um pedido. Unidades que fecharam não aparecem na lista.",
       ],
     },
   ],

@@ -6,7 +6,7 @@ import { UnitRow } from "./UnitRow";
 import { AddJobFunctionForm } from "./AddJobFunctionForm";
 import { AddUnitForm } from "./AddUnitForm";
 
-type Item = { id: number; name: string; pessoas: number; modelos?: number; noErp?: boolean };
+type Item = { id: number; name: string; pessoas: number; modelos?: number; noErp?: boolean; ativa?: boolean };
 
 // Lista curta com busca, contagens e cadastro no topo — Funções e Unidades.
 export function FuncoesUnidadesBoard({ tipo, itens }: { tipo: "funcao" | "unidade"; itens: Item[] }) {
@@ -62,7 +62,7 @@ export function FuncoesUnidadesBoard({ tipo, itens }: { tipo: "funcao" | "unidad
         tipo === "funcao" ? (
           <JobFunctionRow key={i.id} jobFunction={{ id: i.id, name: i.name }} pessoas={i.pessoas} modelos={i.modelos ?? 0} />
         ) : (
-          <UnitRow key={i.id} unit={{ id: i.id, name: i.name }} pessoas={i.pessoas} noErp={Boolean(i.noErp)} />
+          <UnitRow key={i.id} unit={{ id: i.id, name: i.name, ativa: i.ativa !== false }} pessoas={i.pessoas} noErp={Boolean(i.noErp)} />
         ),
       )}
     </div>

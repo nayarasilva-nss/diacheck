@@ -126,6 +126,8 @@ export const units = pgTable(
       .references(() => organizations.id, { onDelete: "cascade" }),
     name: varchar("name", { length: 255 }).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
+    // false = unidade fechada: some das telas de escolha, mas o histórico dela continua.
+    active: boolean("active").notNull().default(true),
     // Qual empresa do ERP é esta unidade (CNPJ, só dígitos) e de qual local
     // de estoque do ERP sai a requisição interna (da própria unidade) e a
     // externa (estoque central). Ids são do ERP, não deste banco.

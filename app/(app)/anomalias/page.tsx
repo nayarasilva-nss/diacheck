@@ -5,7 +5,7 @@ import {
   getAnomaliesByScope,
   resolveAnomalyScope,
 } from "@/lib/data/anomalies";
-import { getUnits } from "@/lib/data/units";
+import { comRotuloDeAtiva, getUnits } from "@/lib/data/units";
 import { daysAgoISO } from "@/lib/date-utils";
 import { AnomaliasBoard } from "./AnomaliasBoard";
 
@@ -36,13 +36,13 @@ export default async function AnomaliasPage({
 
   const [records, units] = await Promise.all([
     getAnomaliesByScope(scope, user.organizationId!, { tipo, setor, sinceDate }),
-    canViewAllUnits || needsUnitPicker ? getUnits(user.organizationId!) : Promise.resolve([]),
+    canViewAllUnits || needsUnitPicker ? getUnits(user.organizationId!, { todas: true }) : Promise.resolve([]),
   ]);
 
   return (
     <AnomaliasBoard
       records={records}
-      units={units}
+      units={comRotuloDeAtiva(units)}
       canViewAllUnits={canViewAllUnits}
       requestedUnitId={requestedUnitId}
       tipo={tipo ?? null}
@@ -51,7 +51,7 @@ export default async function AnomaliasPage({
       canCreate={!isRh}
       canDelete={isGestor}
       defaultRelator={user.name}
-      unitPickerOptions={needsUnitPicker ? units : []}
+      unitPickerOptions={needsUnitPicker ? units.filter((u) => u.active) : []}
     />
   );
 }

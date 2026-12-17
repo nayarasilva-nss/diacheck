@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/auth/dal";
 import { getDayReport, getPeriodReport } from "@/lib/data/reports";
 import { todayISO } from "@/lib/data/checklists";
 import { daysBeforeISO } from "@/lib/date-utils";
-import { getUnits, getJobFunctions, resolveUnitScope } from "@/lib/data/units";
+import { getUnits, comRotuloDeAtiva, getJobFunctions, resolveUnitScope } from "@/lib/data/units";
 import { UnitFilter } from "../UnitFilter";
 import { JobFunctionFilter } from "../JobFunctionFilter";
 import { DateFilter } from "../DateFilter";
@@ -40,7 +40,7 @@ export default async function RelatorioPage({
   const [dayReport, periodReport, units, jobFunctions] = await Promise.all([
     getDayReport(date, unitId, user.organizationId!, jobFunctionId),
     getPeriodReport(fromDate, date, unitId, user.organizationId!, jobFunctionId),
-    isGestor ? getUnits(user.organizationId!) : Promise.resolve([]),
+    isGestor ? getUnits(user.organizationId!, { todas: true }).then(comRotuloDeAtiva) : Promise.resolve([]),
     getJobFunctions(user.organizationId!),
   ]);
 

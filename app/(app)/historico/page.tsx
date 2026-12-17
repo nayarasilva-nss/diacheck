@@ -2,7 +2,7 @@ import { getCurrentUser } from "@/lib/auth/dal";
 import { isGestorProfile } from "@/lib/auth/profile";
 import { getHistoryEntries } from "@/lib/data/history-list";
 import { getChecklistHistorySummary } from "@/lib/data/checklist-history";
-import { getUnits, resolveUnitScope } from "@/lib/data/units";
+import { getUnits, comRotuloDeAtiva, resolveUnitScope } from "@/lib/data/units";
 import { UnitFilter } from "../UnitFilter";
 import { ChecklistHistoryRow } from "./ChecklistHistoryRow";
 
@@ -22,7 +22,7 @@ export default async function HistoricoPage({
   const [entries, checklistSummary, units] = await Promise.all([
     getHistoryEntries(unitId, user.organizationId!),
     getChecklistHistorySummary(unitId, user.organizationId!),
-    isGestor ? getUnits(user.organizationId!) : Promise.resolve([]),
+    isGestor ? getUnits(user.organizationId!, { todas: true }).then(comRotuloDeAtiva) : Promise.resolve([]),
   ]);
 
   return (

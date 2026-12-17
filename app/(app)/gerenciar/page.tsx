@@ -80,11 +80,11 @@ export default async function GerenciarPage({
   const { tab: rawTab } = await searchParams;
   const tab = tabs.some((t) => t.key === rawTab) ? rawTab! : "usuarios";
 
-  const [users, checklistTypes, units, jobFunctions, catalogCategories, catalogItems, formDefinitions, organization, auditTemplate] =
+  const [users, checklistTypes, todasAsUnidades, jobFunctions, catalogCategories, catalogItems, formDefinitions, organization, auditTemplate] =
     await Promise.all([
       getUsers(gestor.organizationId!),
       getChecklistTypesWithCounts(gestor.organizationId!),
-      getUnits(gestor.organizationId!),
+      getUnits(gestor.organizationId!, { todas: true }),
       getJobFunctions(gestor.organizationId!),
       getCatalogCategories(gestor.organizationId!),
       getCatalogItems(gestor.organizationId!),
@@ -92,6 +92,7 @@ export default async function GerenciarPage({
       gestor.organizationId ? getOrganizationById(gestor.organizationId) : Promise.resolve(null),
       tab === "auditoria" ? getAuditTemplate(gestor.organizationId!) : Promise.resolve([]),
     ]);
+  const units = todasAsUnidades.filter((u) => u.active);
 
   return (
     <>
@@ -144,9 +145,10 @@ export default async function GerenciarPage({
       {tab === "unidades" && (
         <FuncoesUnidadesBoard
           tipo="unidade"
-          itens={units.map((u) => ({
+          itens={todasAsUnidades.map((u) => ({
             id: u.id,
             name: u.name,
+            ativa: u.active,
             pessoas: users.filter((x) => x.unitId === u.id).length,
             noErp: Boolean(u.erpCnpj),
           }))}
