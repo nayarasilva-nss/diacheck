@@ -1,48 +1,73 @@
 import "server-only";
+import { sql } from "drizzle-orm";
+import { db } from "@/lib/db";
 
 /**
- * Rate limit simples, em memória, para login e signup.
+ * Limite de tentativas guardado no banco: vale para todas as instâncias do
+ * servidor (a versão em memória só valia dentro de uma instância).
  *
- * Limitação conhecida: em serverless (Vercel), cada instância tem a sua
- * memória — o limite não é global entre regiões/instâncias. Ainda assim,
- * eleva o custo de força bruta e cobre o caso mais comum (rajadas do mesmo
- * IP na mesma instância). Se um dia precisar de limite global, trocar a
- * estrutura por um store compartilhado (ex.: Upstash Redis) mantendo a
- * mesma interface.
+ * Se o banco falhar, cai para a memória desta instância em vez de travar o
+ * login de todo mundo: o limite fica mais fraco, mas o sistema segue de pé.
  */
 
 type Bucket = { count: number; resetAt: number };
+const memoria = new Map<string, Bucket>();
 
-const buckets = new Map<string, Bucket>();
+function usarMemoria(key: string, max: number, windowMs: number): boolean {
+  const now = Date.now();
+  const b = memoria.get(key);
+  if (!b || b.resetAt <= now) {
+    memoria.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  if (b.count >= max) return false;
+  b.count++;
+  return true;
+}
 
-// Limpeza periódica para o Map não crescer sem limite.
-const SWEEP_INTERVAL_MS = 10 * 60 * 1000;
-let lastSweep = Date.now();
+/** Limpeza ocasional das linhas vencidas, para a tabela não crescer sem fim. */
+function limparVencidas() {
+  if (Math.random() > 0.02) return;
+  void db.execute(sql`delete from limites_acesso where expira_em < now() - interval '1 day'`).catch(() => {});
+}
 
-function sweep(now: number) {
-  if (now - lastSweep < SWEEP_INTERVAL_MS) return;
-  lastSweep = now;
-  for (const [key, bucket] of buckets) {
-    if (bucket.resetAt <= now) buckets.delete(key);
+/** Conta 1 tentativa. Devolve false quando o limite da janela já foi atingido. */
+export async function rateLimit(key: string, max: number, windowMs: number): Promise<boolean> {
+  try {
+    const r = await db.execute<{ contagem: number }>(sql`
+      insert into limites_acesso (chave, contagem, expira_em)
+      values (${key}, 1, now() + (${windowMs} * interval '1 millisecond'))
+      on conflict (chave) do update set
+        contagem = case when limites_acesso.expira_em <= now() then 1 else limites_acesso.contagem + 1 end,
+        expira_em = case when limites_acesso.expira_em <= now() then now() + (${windowMs} * interval '1 millisecond') else limites_acesso.expira_em end
+      returning contagem`);
+    limparVencidas();
+    return Number(r.rows[0].contagem) <= max;
+  } catch (e) {
+    console.error("rateLimit: banco indisponível, usando memória", e);
+    return usarMemoria(key, max, windowMs);
   }
 }
 
-/**
- * Tenta consumir 1 tentativa para a chave. Retorna false quando o limite
- * foi estourado (a chamada deve ser rejeitada antes de qualquer trabalho
- * caro, ex.: bcrypt ou consulta de usuário).
- */
-export function rateLimit(key: string, max: number, windowMs: number): boolean {
-  const now = Date.now();
-  sweep(now);
-  const bucket = buckets.get(key);
-  if (!bucket || bucket.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs });
-    return true;
+/** Já passou do limite nesta janela? (não conta tentativa) */
+export async function limiteEstourado(key: string, max: number): Promise<boolean> {
+  try {
+    const r = await db.execute<{ contagem: number }>(
+      sql`select contagem from limites_acesso where chave = ${key} and expira_em > now()`,
+    );
+    return r.rows.length > 0 && Number(r.rows[0].contagem) >= max;
+  } catch {
+    return false;
   }
-  if (bucket.count >= max) return false;
-  bucket.count++;
-  return true;
+}
+
+/** Zera o contador (ex.: depois de um login correto). */
+export async function zerarLimite(key: string): Promise<void> {
+  try {
+    await db.execute(sql`delete from limites_acesso where chave = ${key}`);
+  } catch {
+    /* sem importância */
+  }
 }
 
 /** IP do pedido atual, caindo para uma chave fixa quando não há proxy header. */

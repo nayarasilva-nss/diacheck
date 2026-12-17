@@ -205,6 +205,7 @@ export function UserRow({
           name="password"
           type="password"
           placeholder="Deixe em branco para manter"
+          autoComplete="new-password"
         />
       </div>
       {error && <p className="login-error">{error}</p>}

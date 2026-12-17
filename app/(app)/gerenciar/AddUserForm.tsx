@@ -98,7 +98,9 @@ export function AddUserForm({
           id="newUserPassword"
           name="password"
           type="password"
-          placeholder="Senha"
+          placeholder="Pelo menos 8 caracteres"
+          minLength={8}
+          autoComplete="new-password"
         />
       </div>
       {error && <p className="login-error">{error}</p>}

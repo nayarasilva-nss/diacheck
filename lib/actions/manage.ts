@@ -2,6 +2,7 @@
 
 import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
 import bcrypt from "bcryptjs";
+import { validarSenha } from "@/lib/auth/senha";
 import { revalidatePath } from "next/cache";
 import { requireGestor } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
@@ -66,6 +67,9 @@ export async function createUser(
   ) {
     return { error: "Preencha todos os campos" };
   }
+
+  const erroSenha = validarSenha(password, username);
+  if (erroSenha) return { error: erroSenha };
 
   const foraDaEmpresa = await vinculosForaDaEmpresa(gestor.organizationId, { unitId, jobFunctionId });
   if (foraDaEmpresa) return { error: foraDaEmpresa };
@@ -135,6 +139,11 @@ export async function updateUser(
   if (!target) return { error: "Usuário não encontrado" };
   if (target.profile === "master") {
     return { error: "Não é possível editar esse usuário por aqui" };
+  }
+
+  if (password) {
+    const erroSenha = validarSenha(password, username);
+    if (erroSenha) return { error: erroSenha };
   }
 
   const foraDaEmpresa = await vinculosForaDaEmpresa(gestor.organizationId, { unitId, jobFunctionId });

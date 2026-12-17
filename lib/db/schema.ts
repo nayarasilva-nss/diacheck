@@ -1108,3 +1108,11 @@ export const agendaPessoas = pgTable(
   },
   (t) => [uniqueIndex("agenda_pessoas_idx").on(t.eventoId, t.userId)],
 );
+
+// Contadores do limite de tentativas (login, cadastro). Ficam no banco para valer
+// em todas as instâncias do servidor, não só na memória de uma delas.
+export const limitesAcesso = pgTable("limites_acesso", {
+  chave: varchar("chave", { length: 200 }).primaryKey(),
+  contagem: integer("contagem").notNull().default(0),
+  expiraEm: timestamp("expira_em", { withTimezone: true }).notNull(),
+});

@@ -42,9 +42,9 @@ export function SignupForm() {
           type="password"
           id="password"
           name="password"
-          placeholder="Pelo menos 6 caracteres"
+          placeholder="Pelo menos 8 caracteres"
           required
-          minLength={6}
+          minLength={8}
           autoComplete="new-password"
         />
       </div>

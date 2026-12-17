@@ -3,6 +3,7 @@
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { clientKey, rateLimit } from "@/lib/auth/rate-limit";
+import { validarSenha } from "@/lib/auth/senha";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
@@ -49,12 +50,11 @@ export async function signupOrganization(
   if (!companyName || !name || !username || !password) {
     return { error: "Preencha todos os campos" };
   }
-  if (password.length < 6) {
-    return { error: "A senha precisa ter pelo menos 6 caracteres" };
-  }
+  const erroSenha = validarSenha(password, username);
+  if (erroSenha) return { error: erroSenha };
 
   // Anti-abuso de criação de contas: no máximo 5 signups por IP por hora.
-  if (!rateLimit(await clientKey("signup"), 5, 60 * 60 * 1000)) {
+  if (!(await rateLimit(await clientKey("signup"), 5, 60 * 60 * 1000))) {
     return { error: "Muitas tentativas. Tente novamente mais tarde." };
   }
 

@@ -428,6 +428,13 @@
       "when": 1797537317949,
       "tag": "0060_chave_erp_por_loja",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797539343509,
+      "tag": "0061_limites_acesso",
+      "breakpoints": true
     }
   ]
 }
