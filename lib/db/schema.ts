@@ -899,6 +899,9 @@ export const pushInscricoes = pgTable(
     p256dh: text("p256dh").notNull(),
     auth: text("auth").notNull(),
     userAgent: text("user_agent"),
+    // Recusas seguidas do serviço de push (zera ao entregar); passou do limite, o aparelho é apagado.
+    recusas: integer("recusas").notNull().default(0),
+    ultimoErro: varchar("ultimo_erro", { length: 120 }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [uniqueIndex("push_inscricoes_endpoint_idx").on(table.endpoint)],

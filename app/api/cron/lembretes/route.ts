@@ -2,7 +2,7 @@ import { and, eq, inArray, isNotNull, lte, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { organizations } from "@/lib/db/schema";
 import { getPendenciasDoDia } from "@/lib/data/painel";
-import { enviarPushUmaVez } from "@/lib/push";
+import { enviarPushUmaVez, limparControleDePush } from "@/lib/push";
 import { fechamentosDia, planoAcoes, planosAcao, pushInscricoes, rotinasPessoais, users } from "@/lib/db/schema";
 import { getMinhasRotinas } from "@/lib/data/rotinas";
 import { minutesIntoChecklistDay } from "@/lib/checklist-scoring";
@@ -119,5 +119,11 @@ export async function GET(req: Request) {
     }
   }
 
-  return Response.json({ ok: true, compromissos, prazo, atraso, rotinas, fechar, acoesAvisadas, verificacoes });
+  // De vez em quando (≈ a cada 8 h), limpa o controle de avisos com mais de 60 dias.
+  let limpos = 0;
+  if (Math.random() < 0.02) limpos = await limparControleDePush().catch(() => 0);
+
+  const resumo = { ok: true, compromissos, prazo, atraso, rotinas, fechar, acoesAvisadas, verificacoes, limpos };
+  console.log("lembretes:", JSON.stringify(resumo));
+  return Response.json(resumo);
 }

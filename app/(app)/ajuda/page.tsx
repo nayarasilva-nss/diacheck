@@ -34,6 +34,8 @@ const COMECO: Secao = {
         "Em Avisos, toque para ativar e escolha Permitir quando o celular perguntar.",
         "No iPhone, coloque o app na tela inicial antes: sem isso o aviso não chega.",
         "Se você recusou sem querer, libere as notificações do DiaCheck nos ajustes do celular.",
+        "O aviso chegou com atraso, ou não chegou? Se o celular estava sem internet na hora, o app tenta de novo na rodada seguinte (a cada 10 minutos). Quem ativa o aviso depois ainda recebe os que estão dentro do prazo.",
+        "Trocou de celular ou reinstalou o app? Ative o Aviso de novo: o aparelho antigo é removido sozinho quando para de responder.",
       ],
     },
     {
