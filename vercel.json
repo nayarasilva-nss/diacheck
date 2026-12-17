@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "lembretes": {
+      "schedule": "*/10 * * * *",
+      "path": "/api/cron/lembretes",
+      "requestMethod": "GET"
+    }
+  }
+}
