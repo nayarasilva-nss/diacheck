@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, lte, ne } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, lte, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { organizations } from "@/lib/db/schema";
 import { getPendenciasDoDia } from "@/lib/data/painel";
@@ -122,6 +122,10 @@ export async function GET(req: Request) {
   // De vez em quando (≈ a cada 8 h), limpa o controle de avisos com mais de 60 dias.
   let limpos = 0;
   if (Math.random() < 0.02) limpos = await limparControleDePush().catch(() => 0);
+
+  // Batimento: a Plataforma mostra há quanto tempo o job rodou pela última vez.
+  await db.execute(sql`insert into limites_acesso (chave, contagem, expira_em) values (${"cron:lembretes"}, 1, now())
+    on conflict (chave) do update set contagem = limites_acesso.contagem + 1, expira_em = now()`).catch(() => {});
 
   const resumo = { ok: true, compromissos, prazo, atraso, rotinas, fechar, acoesAvisadas, verificacoes, limpos };
   console.log("lembretes:", JSON.stringify(resumo));

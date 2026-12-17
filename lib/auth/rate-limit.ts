@@ -28,7 +28,7 @@ function usarMemoria(key: string, max: number, windowMs: number): boolean {
 /** Limpeza ocasional das linhas vencidas, para a tabela não crescer sem fim. */
 function limparVencidas() {
   if (Math.random() > 0.02) return;
-  void db.execute(sql`delete from limites_acesso where expira_em < now() - interval '1 day'`).catch(() => {});
+  void db.execute(sql`delete from limites_acesso where expira_em < now() - interval '1 day' and chave not like 'cron:%'`).catch(() => {});
 }
 
 /** Conta 1 tentativa. Devolve false quando o limite da janela já foi atingido. */

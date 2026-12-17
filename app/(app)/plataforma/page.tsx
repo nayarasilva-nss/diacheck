@@ -9,7 +9,9 @@ import {
 import { OrganizationStatusActions } from "./OrganizationStatusActions";
 import { db } from "@/lib/db";
 import { interesses } from "@/lib/db/schema";
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
+import { limitesAcesso } from "@/lib/db/schema";
+import { saudeDoJob, tempoPorExtenso } from "@/lib/saude-job";
 
 const STATUS_LABELS: Record<string, string> = {
   pending: "Pendente",
@@ -23,11 +25,21 @@ export default async function PlataformaPage() {
 
   const [orgs, uso, pedidos] = await Promise.all([getAllOrganizationsWithStats(), getUsoRecente(), db.select().from(interesses).orderBy(desc(interesses.createdAt)).limit(30)]);
 
+  const [batimento] = await db.select({ quando: limitesAcesso.expiraEm }).from(limitesAcesso).where(eq(limitesAcesso.chave, "cron:lembretes")).limit(1);
+  const saude = saudeDoJob(batimento?.quando ?? null);
+
   return (
     <>
       <div className="page-topbar">
         <h2 style={{ marginBottom: 0 }}>Plataforma</h2>
       </div>
+      <p className={saude.estado === "ok" ? "items-count" : "login-error"} style={{ marginBottom: 12 }}>
+        Lembretes por aviso (roda a cada 10 min):{" "}
+        {saude.estado === "ok" && `funcionando, última rodada há ${tempoPorExtenso(saude.minutos!)}.`}
+        {saude.estado === "atencao" && `atenção: a última rodada foi há ${tempoPorExtenso(saude.minutos!)}.`}
+        {saude.estado === "parado" && `PARADO: a última rodada foi há ${tempoPorExtenso(saude.minutos!)}. Veja Schedules no painel do Vercel.`}
+        {saude.estado === "sem-registro" && "ainda sem registro de rodada."}
+      </p>
       <p className="items-count" style={{ marginBottom: 16 }}>
         Empresas cadastradas no sistema (via /signup ou criadas direto no banco). &quot;Últimos 14 dias&quot; conta execuções de checklist: zero é o sinal de empresa esfriando — falar antes de perder.
       </p>
