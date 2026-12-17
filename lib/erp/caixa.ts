@@ -1,5 +1,5 @@
 import "server-only";
-import { chamarErp, erpConfigurado, type LigacaoErp } from "./integracao";
+import { chamarErp, type LigacaoErp } from "./integracao";
 
 /**
  * Fechamento de caixa no ERP, pelo app. O fechamento mora lá: aqui se lê o que preencher (as formas de pagamento que
@@ -26,7 +26,7 @@ export type EnvioCaixa = {
 };
 
 async function pedir<T>(caminho: string, init?: RequestInit, ligacao?: LigacaoErp | null): Promise<T> {
-  if (!ligacao && !erpConfigurado()) throw new Error("A ligação com o ERP não está configurada para esta empresa.");
+  if (!ligacao) throw new Error("A ligação com o ERP não está configurada para esta empresa.");
   let r: Response;
   try {
     r = await chamarErp(caminho, init, ligacao);

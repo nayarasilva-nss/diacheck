@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { solicitacaoItens, solicitacoes, units, users } from "@/lib/db/schema";
-import { chamarErp, erpConfigurado, ligacaoDaEmpresa, type LigacaoErp } from "./integracao";
+import { chamarErp, ligacaoDaEmpresa, type LigacaoErp } from "./integracao";
 
 /**
  * As solicitações de item avulso vão para o ERP (POST /api/solicitacoes-compra, "aprovacao": true) e lá se aprovam
@@ -13,7 +13,6 @@ import { chamarErp, erpConfigurado, ligacaoDaEmpresa, type LigacaoErp } from "./
 const idExterno = (id: number) => `checklist-sol-${id}`;
 
 export async function enviarSolicitacaoAoErp(id: number): Promise<boolean> {
-  if (!erpConfigurado()) return false;
   const [s] = await db
     .select({ id: solicitacoes.id, date: solicitacoes.date, urgente: solicitacoes.urgente, observacao: solicitacoes.observacao,
       status: solicitacoes.status, organizationId: solicitacoes.organizationId, cnpj: units.erpCnpj, solicitante: users.name })
@@ -50,7 +49,7 @@ export async function enviarSolicitacaoAoErp(id: number): Promise<boolean> {
 
 /** Excluída aqui: cancela no ERP (o que já virou pedido fica lá com o comprador). */
 export async function cancelarSolicitacaoNoErp(id: number, ligacao?: LigacaoErp | null): Promise<void> {
-  if (!erpConfigurado() && !ligacao) return;
+  if (!ligacao) return;
   try {
     await chamarErp("/api/solicitacoes-compra", { method: "POST", body: JSON.stringify({ id_externo: idExterno(id), situacao: "cancelada" }) }, ligacao);
   } catch {
@@ -60,7 +59,6 @@ export async function cancelarSolicitacaoNoErp(id: number, ligacao?: LigacaoErp 
 
 /** O ok (ou o desfazer) da chegada de um item. */
 export async function enviarChegadaAoErp(solicitacaoId: number, itemId: number, chegou: boolean): Promise<boolean> {
-  if (!erpConfigurado()) return false;
   const [s] = await db.select({ organizationId: solicitacoes.organizationId }).from(solicitacoes).where(eq(solicitacoes.id, solicitacaoId)).limit(1);
   const ligacao = await ligacaoDaEmpresa(s?.organizationId);
   if (!ligacao) return false;
@@ -77,7 +75,7 @@ export async function enviarChegadaAoErp(solicitacaoId: number, itemId: number, 
 
 /** O que ainda não chegou ao ERP: só as que ainda andam (abertas, com item que não chegou nem foi reprovado). */
 export async function enviarSolicitacoesPendentes(organizationId: number, limite = 50): Promise<number> {
-  if (!erpConfigurado()) return 0;
+  if (!(await ligacaoDaEmpresa(organizationId))) return 0;
   const pendentes = await db
     .select({ id: solicitacoes.id })
     .from(solicitacoes)
@@ -103,7 +101,6 @@ type ItemErp = { id_externo: string | null; aprovacao: string | null; motivo: st
  * previsão) e guarda aqui, para a tela e o resumo. Tempo curto: ERP fora do ar, a tela mostra o que já sabia.
  */
 export async function sincronizarSolicitacoesDoErp(organizationId: number): Promise<void> {
-  if (!erpConfigurado()) return;
   const ligacao = await ligacaoDaEmpresa(organizationId);
   if (!ligacao) return;
   const abertas = await db

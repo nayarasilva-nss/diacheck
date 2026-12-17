@@ -104,12 +104,12 @@ const publico = (p: PlanoInterno): PlanoEspelho => ({
 });
 
 export async function planoEspelho(organizationId: number): Promise<PlanoEspelho> {
-  const [catalogo, produtos] = await Promise.all([lerCatalogoErp(), produtosDaEmpresa(organizationId)]);
+  const [catalogo, produtos] = await Promise.all([lerCatalogoErp(organizationId), produtosDaEmpresa(organizationId)]);
   return publico(montarPlano(produtos, catalogo.itens));
 }
 
 export async function aplicarEspelho(organizationId: number): Promise<PlanoEspelho> {
-  const [catalogo, produtos] = await Promise.all([lerCatalogoErp(), produtosDaEmpresa(organizationId)]);
+  const [catalogo, produtos] = await Promise.all([lerCatalogoErp(organizationId), produtosDaEmpresa(organizationId)]);
   if (catalogo.itens.length === 0) throw new Error("O ERP devolveu o catálogo vazio: nada foi alterado.");
   const plano = montarPlano(produtos, catalogo.itens);
 

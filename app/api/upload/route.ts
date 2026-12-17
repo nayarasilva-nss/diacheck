@@ -4,7 +4,8 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { decrypt, getSessionCookie } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { users } from "@/lib/db/schema";
+import { organizations, users } from "@/lib/db/schema";
+import { organizationHasAccess } from "@/lib/auth/organization-access";
 
 export async function POST(request: Request): Promise<NextResponse> {
   const token = await getSessionCookie();
@@ -17,12 +18,13 @@ export async function POST(request: Request): Promise<NextResponse> {
   // o que não funciona dentro de um Route Handler (sem contexto de
   // renderização de página). Busca direta na tabela em vez disso.
   const [row] = await db
-    .select({ organizationId: users.organizationId })
+    .select({ organizationId: users.organizationId, organizationStatus: organizations.status, profile: users.profile })
     .from(users)
+    .leftJoin(organizations, eq(users.organizationId, organizations.id))
     .where(eq(users.id, session.userId))
     .limit(1);
-  if (!row?.organizationId) {
-    return NextResponse.json({ error: "Seu usuário não está vinculado a uma empresa" }, { status: 400 });
+  if (!row?.organizationId || !organizationHasAccess(row.organizationStatus)) {
+    return NextResponse.json({ error: "Acesso da empresa indisponível" }, { status: 403 });
   }
   const orgPrefix = `org-${row.organizationId}/`;
 
@@ -44,7 +46,7 @@ export async function POST(request: Request): Promise<NextResponse> {
         const rest = pathname.slice(orgPrefix.length);
 
         if (rest.startsWith("documentos/")) {
-          if (!isGestorProfile(session.profile)) {
+          if (!isGestorProfile(row.profile)) {
             throw new Error("Apenas o Gestor pode enviar documentos");
           }
           return {

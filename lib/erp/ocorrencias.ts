@@ -2,7 +2,7 @@ import "server-only";
 import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { anomalies, restoIngestaRecords, units } from "@/lib/db/schema";
-import { chamarErp, erpConfigurado, ligacaoDaEmpresa, type LigacaoErp } from "./integracao";
+import { chamarErp, ligacaoDaEmpresa, type LigacaoErp } from "./integracao";
 import { enviarSolicitacoesPendentes } from "./solicitacoes";
 
 /**
@@ -43,7 +43,7 @@ export async function enviarOcorrenciaAoErp(id: number): Promise<boolean> {
 
 /** A anomalia apagada aqui sai do ERP também. */
 export async function excluirOcorrenciaNoErp(id: number, ligacao?: LigacaoErp | null): Promise<void> {
-  if (!erpConfigurado() && !ligacao) return;
+  if (!ligacao) return;
   try {
     await chamarErp("/api/ocorrencias", { method: "POST", body: JSON.stringify({ id_externo: String(id), excluida: true }) }, ligacao);
   } catch {
@@ -53,7 +53,7 @@ export async function excluirOcorrenciaNoErp(id: number, ligacao?: LigacaoErp | 
 
 /** O que ainda não chegou ao ERP (as mais recentes primeiro), só de lojas ligadas a um CNPJ. */
 export async function enviarOcorrenciasPendentes(organizationId: number, limite = 50): Promise<number> {
-  if (!erpConfigurado()) return 0;
+  if (!(await ligacaoDaEmpresa(organizationId))) return 0;
   const pendentes = await db
     .select({ id: anomalies.id })
     .from(anomalies)
@@ -96,7 +96,7 @@ export async function enviarRestoAoErp(id: number): Promise<boolean> {
 }
 
 export async function excluirRestoNoErp(id: number, ligacao?: LigacaoErp | null): Promise<void> {
-  if (!erpConfigurado() && !ligacao) return;
+  if (!ligacao) return;
   try {
     await chamarErp("/api/resto-ingestao", { method: "POST", body: JSON.stringify({ id_externo: String(id), excluida: true }) }, ligacao);
   } catch {
@@ -107,7 +107,7 @@ export async function excluirRestoNoErp(id: number, ligacao?: LigacaoErp | null)
 /** Ocorrências e resto ingestão que ainda não chegaram ao ERP. */
 export async function enviarAcompanhamentoPendente(organizationId: number, limite = 50): Promise<number> {
   let enviados = await enviarOcorrenciasPendentes(organizationId, limite);
-  if (!erpConfigurado()) return enviados;
+  if (!(await ligacaoDaEmpresa(organizationId))) return enviados;
   const pendentes = await db
     .select({ id: restoIngestaRecords.id })
     .from(restoIngestaRecords)

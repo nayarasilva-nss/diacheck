@@ -1,5 +1,5 @@
 import "server-only";
-import { chamarErp, erpConfigurado, type LigacaoErp } from "./integracao";
+import { chamarErp, type LigacaoErp } from "./integracao";
 
 /**
  * Contagem de estoque no ERP, pelo app. A contagem mora lá: aqui só se lê o
@@ -20,7 +20,7 @@ export type ItemContagem = {
 export type ContagemDetalhe = { id: number; local: string; status: string; escopo: string; data: string; unidade: string; itens: ItemContagem[] };
 
 async function pedir<T>(caminho: string, init?: RequestInit, ligacao?: LigacaoErp | null): Promise<T> {
-  if (!ligacao && !erpConfigurado()) throw new Error("A ligação com o ERP não está configurada para esta empresa.");
+  if (!ligacao) throw new Error("A ligação com o ERP não está configurada para esta empresa.");
   let r: Response;
   try {
     r = await chamarErp(caminho, init, ligacao);

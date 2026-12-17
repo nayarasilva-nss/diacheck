@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { catalogItems, jobFunctions, organizations, requisicaoItens, requisicoes, units, users } from "@/lib/db/schema";
 import { checklistDayForInstant } from "@/lib/date-utils";
 import type { ItemErp } from "./sugestao";
+import { selecionarLigacaoErp, type LigacaoErp } from "./connection-policy";
+export type { LigacaoErp } from "./connection-policy";
 
 /**
  * Ligação com o ERP Kenkyo. A requisição acompanha lá a fase daqui
@@ -12,35 +14,27 @@ import type { ItemErp } from "./sugestao";
  * excluída é cancelada lá. Nada aqui depende do ERP: se ele estiver fora do
  * ar, a requisição fica "pendente" e vai na próxima vez.
  *
- * Configuração (fase multi-empresa): cada empresa tem a sua ligação
- * (organizations.erp_api_url / erp_api_token, Gerenciar › ERP). Sem a dela,
- * cai nas env vars do servidor (ERP_API_URL / ERP_API_TOKEN) — o jeito antigo,
- * que a Kenkyo segue usando. Sem nenhuma das duas, a empresa não tem ERP:
- * os módulos de ERP somem e as requisições ficam pendentes aqui.
+ * A integração é exclusiva da empresa identificada por ERP_ORGANIZATION_ID.
+ * A empresa autorizada pode ter ligação própria ou usar as variáveis legadas
+ * do servidor. As demais empresas não acessam ERP, mesmo que tenham credenciais.
  */
 
-export type LigacaoErp = { url: string; token: string };
-
-/**
- * A ligação da empresa: o que está cadastrado nela, ou as env vars do
- * servidor (jeito antigo, uma empresa só). Null = esta empresa não tem ERP.
- */
+/** Resolve a ligação apenas para uma empresa existente e autorizada. */
 export async function ligacaoDaEmpresa(organizationId: number | null | undefined): Promise<LigacaoErp | null> {
-  if (organizationId) {
-    const [org] = await db
-      .select({ url: organizations.erpApiUrl, token: organizations.erpApiToken })
-      .from(organizations)
-      .where(eq(organizations.id, organizationId))
-      .limit(1);
-    if (org?.url && org.token) return { url: org.url, token: org.token };
-  }
-  if (process.env.ERP_API_URL && process.env.ERP_API_TOKEN) {
-    return { url: process.env.ERP_API_URL, token: process.env.ERP_API_TOKEN };
-  }
-  return null;
+  if (!organizationId) return null;
+  const [org] = await db
+    .select({ url: organizations.erpApiUrl, token: organizations.erpApiToken })
+    .from(organizations)
+    .where(eq(organizations.id, organizationId))
+    .limit(1);
+  return selecionarLigacaoErp(organizationId, org, {
+    organizationId: process.env.ERP_ORGANIZATION_ID,
+    url: process.env.ERP_API_URL,
+    token: process.env.ERP_API_TOKEN,
+  });
 }
 
-/** Sem empresa informada (caminhos do jeito antigo), vale o servidor. */
+
 export type ErpCatalogo = {
   itens: ItemErp[];
   setores?: string[];
@@ -48,12 +42,8 @@ export type ErpCatalogo = {
   locais: { id: number; nome: string; tipo: string; unidade_cnpj: string; unidade: string }[];
 };
 
-export function erpConfigurado(): boolean {
-  return Boolean(process.env.ERP_API_URL && process.env.ERP_API_TOKEN);
-}
-
 export async function chamarErp(caminho: string, init?: RequestInit, ligacao?: LigacaoErp | null): Promise<Response> {
-  const l = ligacao ?? (await ligacaoDaEmpresa(null));
+  const l = ligacao;
   if (!l) throw new Error("A ligação com o ERP não está configurada.");
   const base = l.url.replace(/\/+$/, "");
   return fetch(`${base}${caminho}`, {
@@ -65,8 +55,8 @@ export async function chamarErp(caminho: string, init?: RequestInit, ligacao?: L
 }
 
 /** Itens, empresas e locais de estoque do ERP, para a tela de ligação. */
-export async function lerCatalogoErp(organizationId?: number): Promise<ErpCatalogo> {
-  const ligacao = await ligacaoDaEmpresa(organizationId ?? null);
+export async function lerCatalogoErp(organizationId: number): Promise<ErpCatalogo> {
+  const ligacao = await ligacaoDaEmpresa(organizationId);
   if (!ligacao) throw new Error("A ligação com o ERP não está configurada para esta empresa (Gerenciar › ERP).");
   let resposta: Response;
   try {

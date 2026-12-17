@@ -9,6 +9,15 @@ import { catalogItems, jobFunctions, organizations, requisicoes, units } from "@
 import { enviarPendentesAoErp, enviarRequisicaoAoErp } from "@/lib/erp/integracao";
 import { enviarAcompanhamentoPendente } from "@/lib/erp/ocorrencias";
 import { aplicarEspelho, planoEspelho, type PlanoEspelho } from "@/lib/erp/espelho";
+import { empresaPodeUsarErp } from "@/lib/erp/connection-policy";
+
+async function requireGestorErp() {
+  const gestor = await requireGestor();
+  if (!empresaPodeUsarErp(gestor.organizationId, process.env.ERP_ORGANIZATION_ID)) {
+    throw new Error("A integração ERP não está disponível para esta empresa.");
+  }
+  return gestor;
+}
 
 export type ActionState = { error?: string; ok?: string } | undefined;
 
@@ -19,7 +28,7 @@ function revalidar() {
 
 /** Cada unidade do checklist: qual empresa do ERP ela é. O local de onde sai a requisição o ERP decide pelo tipo. */
 export async function salvarUnidadesErp(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const gestor = await requireGestor();
+  const gestor = await requireGestorErp();
   if (!gestor.organizationId) return { error: "Conta sem empresa associada" };
   const lista = await db.select({ id: units.id }).from(units).where(eq(units.organizationId, gestor.organizationId));
   for (const u of lista) {
@@ -37,7 +46,7 @@ export async function salvarUnidadesErp(_prev: ActionState, formData: FormData):
 
 /** Cada produto do catálogo: o item do ERP (código) e o fator de conversão. */
 export async function salvarItensErp(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const gestor = await requireGestor();
+  const gestor = await requireGestorErp();
   if (!gestor.organizationId) return { error: "Conta sem empresa associada" };
   const ids = formData.getAll("item").map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0);
   if (ids.length === 0) return { error: "Nada para salvar." };
@@ -72,7 +81,7 @@ export async function salvarItensErp(_prev: ActionState, formData: FormData): Pr
 
 /** Manda de novo uma requisição (depois de corrigir o que deu erro). */
 export async function reenviarRequisicaoErp(formData: FormData) {
-  const gestor = await requireGestor();
+  const gestor = await requireGestorErp();
   const id = Number(formData.get("id"));
   const [r] = await db.select({ id: requisicoes.id }).from(requisicoes)
     .where(and(eq(requisicoes.id, id), eq(requisicoes.organizationId, gestor.organizationId!))).limit(1);
@@ -86,7 +95,7 @@ export async function reenviarRequisicaoErp(formData: FormData) {
  * partir de uma data — para mandar ao ERP o consumo de um mês já passado.
  */
 export async function enviarConferidasDesde(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const gestor = await requireGestor();
+  const gestor = await requireGestorErp();
   if (!gestor.organizationId) return { error: "Conta sem empresa associada" };
   const desde = String(formData.get("desde") ?? "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(desde)) return { error: "Escolha a data." };
@@ -107,7 +116,7 @@ export async function enviarConferidasDesde(_prev: ActionState, formData: FormDa
 
 /** Tenta de novo tudo o que está pendente ou aguardando. */
 export async function tentarPendentesErp(): Promise<ActionState> {
-  const gestor = await requireGestor();
+  const gestor = await requireGestorErp();
   if (!gestor.organizationId) return { error: "Conta sem empresa associada" };
   const n = await enviarPendentesAoErp(gestor.organizationId, 100);
   revalidar();
@@ -119,7 +128,7 @@ export async function tentarPendentesErp(): Promise<ActionState> {
  * produtos do setor (o ERP marca quais são); sem setor, vê tudo.
  */
 export async function salvarSetoresFuncoes(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const gestor = await requireGestor();
+  const gestor = await requireGestorErp();
   if (!gestor.organizationId) return { error: "Conta sem empresa associada" };
   const lista = await db.select({ id: jobFunctions.id }).from(jobFunctions).where(eq(jobFunctions.organizationId, gestor.organizationId));
   for (const f of lista) {
@@ -137,7 +146,7 @@ export type EstadoEspelho = { error?: string; ok?: string; plano?: PlanoEspelho;
 
 /** O que o espelho do catálogo do ERP vai mudar aqui — sem mudar nada. */
 export async function verEspelhoErp(): Promise<EstadoEspelho> {
-  const gestor = await requireGestor();
+  const gestor = await requireGestorErp();
   if (!gestor.organizationId) return { error: "Conta sem empresa associada" };
   try {
     return { plano: await planoEspelho(gestor.organizationId) };
@@ -148,7 +157,7 @@ export async function verEspelhoErp(): Promise<EstadoEspelho> {
 
 /** Deixa o catálogo daqui igual ao do ERP (ver lib/erp/espelho.ts). */
 export async function aplicarEspelhoErp(): Promise<EstadoEspelho> {
-  const gestor = await requireGestor();
+  const gestor = await requireGestorErp();
   if (!gestor.organizationId) return { error: "Conta sem empresa associada" };
   try {
     const plano = await aplicarEspelho(gestor.organizationId);
@@ -165,7 +174,7 @@ export async function aplicarEspelhoErp(): Promise<EstadoEspelho> {
  * sozinho). A chave nunca volta ao cliente: o form a guarda em password.
  */
 export async function salvarLigacaoErp(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const gestor = await requireGestor();
+  const gestor = await requireGestorErp();
   if (!gestor.organizationId) return { error: "Conta sem empresa associada" };
   const url = String(formData.get("erp_api_url") ?? "").trim().replace(/\/+$/, "");
   const token = String(formData.get("erp_api_token") ?? "").trim();

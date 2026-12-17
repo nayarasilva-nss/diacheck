@@ -9,6 +9,7 @@
     "db:bootstrap": "tsx scripts/seed.ts && tsx scripts/seed-gerente-routine.ts && tsx scripts/seed-chefe-function.ts && tsx scripts/migrate-templates-to-checklists.ts && tsx scripts/seed-souschef-routine.ts && tsx scripts/dedupe-checklist-types.ts && tsx scripts/migrate-checklists-todas-funcoes.ts && tsx scripts/add-diario-bordo-item-to-fechamento.ts && tsx scripts/add-requisicao-insumos-item.ts && tsx scripts/add-contagem-semanal.ts && tsx scripts/seed-catalog-produtos.ts && tsx scripts/seed-audit-preset.ts",
     "start": "next start",
     "lint": "eslint",
+    "test": "node --import tsx --test tests/*.test.ts",
     "db:generate": "dotenv -e .env.local -- drizzle-kit generate",
     "db:migrate": "dotenv -e .env.local -- drizzle-kit migrate",
     "db:seed": "dotenv -e .env.local -- tsx scripts/seed.ts",

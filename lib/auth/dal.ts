@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { users, jobFunctions, organizations } from "@/lib/db/schema";
 import { decrypt, getSessionCookie } from "./session";
 import { isGestorProfile, type Profile } from "./profile";
+import { organizationHasAccess } from "./organization-access";
 
 export const verifySession = cache(async () => {
   const token = await getSessionCookie();
@@ -18,7 +19,8 @@ export const verifySession = cache(async () => {
   return session;
 });
 
-export const getCurrentUser = cache(async () => {
+// Exclusivo para a tela de status: não autoriza acesso aos dados da empresa.
+export const getSessionUser = cache(async () => {
   const session = await verifySession();
 
   const rows = await db
@@ -50,6 +52,13 @@ export const getCurrentUser = cache(async () => {
     redirect("/login");
   }
 
+  return user;
+});
+
+// Usado por páginas, ações e rotas protegidas: o status é validado no servidor.
+export const getCurrentUser = cache(async () => {
+  const user = await getSessionUser();
+  if (!organizationHasAccess(user.organizationStatus)) redirect("/conta-status");
   return user;
 });
 

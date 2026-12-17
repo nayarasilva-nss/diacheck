@@ -20,6 +20,7 @@ import { UsuariosBoard } from "./UsuariosBoard";
 import { CatalogoBoard } from "./CatalogoBoard";
 import { FormulariosBoard } from "./FormulariosBoard";
 import { FuncoesUnidadesBoard } from "./FuncoesUnidadesBoard";
+import { empresaPodeUsarErp } from "@/lib/erp/connection-policy";
 
 // Abas agrupadas por assunto. As chaves (?tab=...) continuam as mesmas, então links antigos seguem valendo.
 type Grupo = { key: string; label: string; ajuda: string; tabs: { key: string; label: string }[] };
@@ -64,17 +65,20 @@ const GRUPOS: Grupo[] = [
   },
 ];
 
-const TABS = GRUPOS.flatMap((g) => g.tabs);
-
 export default async function GerenciarPage({
   searchParams,
 }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
   const gestor = await requireGestor();
+  const podeUsarErp = empresaPodeUsarErp(gestor.organizationId, process.env.ERP_ORGANIZATION_ID);
+  const grupos = GRUPOS.map((g) => g.key === "estoque" && !podeUsarErp
+    ? { ...g, label: "Estoque", ajuda: "Itens que podem ser pedidos.", tabs: g.tabs.filter((t) => t.key !== "erp") }
+    : g);
+  const tabs = grupos.flatMap((g) => g.tabs);
 
   const { tab: rawTab } = await searchParams;
-  const tab = TABS.some((t) => t.key === rawTab) ? rawTab! : "usuarios";
+  const tab = tabs.some((t) => t.key === rawTab) ? rawTab! : "usuarios";
 
   const [users, checklistTypes, units, jobFunctions, catalogCategories, catalogItems, formDefinitions, organization, auditTemplate] =
     await Promise.all([
@@ -96,11 +100,11 @@ export default async function GerenciarPage({
       </div>
 
       {(() => {
-        const grupo = GRUPOS.find((g) => g.tabs.some((t) => t.key === tab)) ?? GRUPOS[0];
+        const grupo = grupos.find((g) => g.tabs.some((t) => t.key === tab)) ?? grupos[0];
         return (
           <>
             <div className="filter-pills" role="tablist" aria-label="Assuntos">
-              {GRUPOS.map((g) => (
+              {grupos.map((g) => (
                 <Link
                   key={g.key}
                   href={`/gerenciar?tab=${g.tabs[0].key}`}
