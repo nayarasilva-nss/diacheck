@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { upload } from "@vercel/blob/client";
+import { enviarArquivo } from "@/lib/upload-client";
+import { enderecoDoArquivo } from "@/lib/arquivos";
 import { saveAuditAnswer, saveAuditTexts, finalizeAudit } from "@/lib/actions/audits";
 import { AUDIT_STATUS_LABEL, WEIGHT_LABEL, type AuditStatus } from "@/lib/audit-scoring";
 
@@ -82,11 +83,7 @@ export function AuditForm({
       const urls: string[] = [];
       for (const f of Array.from(files)) {
         const c = await compress(f);
-        const blob = await upload(`org-${organizationId}/auditorias/${auditId}-${answer.id}-${Date.now()}-${c.name}`, c, {
-          access: "public",
-          handleUploadUrl: "/api/upload",
-        });
-        urls.push(blob.url);
+        urls.push(await enviarArquivo(`org-${organizationId}/auditorias/${auditId}-${answer.id}-${Date.now()}-${c.name}`, c));
       }
       await persist({ ...answer, photoUrls: [...answer.photoUrls, ...urls] });
     } catch (e) {
@@ -162,7 +159,7 @@ export function AuditForm({
                 {a.photoUrls.map((u) => (
                   <span key={u} style={{ position: "relative" }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={u} alt="" width={72} height={72} style={{ objectFit: "cover", borderRadius: 6 }} />
+                    <img src={enderecoDoArquivo(u)} alt="" width={72} height={72} style={{ objectFit: "cover", borderRadius: 6 }} />
                     <button
                       type="button"
                       aria-label="Remover foto"

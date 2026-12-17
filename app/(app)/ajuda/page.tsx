@@ -85,6 +85,7 @@ const DIA: Secao = {
         "Abra Checklists, escolha Diário ou Semanal e toque na lista.",
         "Toque no círculo quando terminar a tarefa. Marcou errado? Toque de novo para desmarcar.",
         "Foto obrigatória: toque no círculo, tire a foto na hora e toque em Concluir.",
+        "As fotos ficam protegidas: só abrem para quem está logado na sua empresa. Se uma foto não abrir, entre de novo no sistema.",
         "N/A: use quando a tarefa não é sua responsabilidade naquele dia. Ela sai da conta: não soma nem desconta, e um checklist inteiro em N/A não entra na conta do dia. Não use para tarefa que você só não conseguiu fazer.",
         "Tarefa conferida pelo app: antes de marcar, envie o diário de bordo, a requisição de insumos ou faça a contagem do estoque, conforme o aviso na tarefa.",
         "Lista bloqueada: termine primeiro a que o app indicar, como a abertura antes do fechamento. Cobrindo outra unidade, a abertura precisa ser feita naquela unidade.",

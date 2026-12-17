@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { upload } from "@vercel/blob/client";
+import { enviarArquivo } from "@/lib/upload-client";
 import { criarTicket } from "@/lib/actions/suporte";
 import { CATEGORIAS } from "@/lib/suporte";
 
@@ -37,11 +37,7 @@ export function NovoTicketForm({
       }
       setEnviando(true);
       try {
-        const blob = await upload(`org-${organizationId}/suporte/${Date.now()}-${foto.name}`, foto, {
-          access: "public",
-          handleUploadUrl: "/api/upload",
-        });
-        fd.set("photoUrl", blob.url);
+        fd.set("photoUrl", await enviarArquivo(`org-${organizationId}/suporte/${Date.now()}-${foto.name}`, foto));
       } catch (e) {
         setEnviando(false);
         setError(`Não consegui enviar a foto: ${e instanceof Error ? e.message : "verifique a conexão"}.`);

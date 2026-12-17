@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { upload } from "@vercel/blob/client";
+import { enviarArquivo } from "@/lib/upload-client";
+import { enderecoDoArquivo } from "@/lib/arquivos";
 import { setChecklistItemStatus } from "@/lib/actions/checklist";
 import type { CompletionStatus } from "@/lib/data/checklists";
 
@@ -142,13 +143,12 @@ export function ChecklistItemRow({
         setError("Essa foto tem mais de 10MB mesmo depois de compactada — tente uma foto com menos resolução.");
         return;
       }
-      const blob = await upload(
+      const url = await enviarArquivo(
         `org-${organizationId}/evidencias/${checklistTypeId}-${item.id}-${Date.now()}-${compressed.name}`,
         compressed,
-        { access: "public", handleUploadUrl: "/api/upload" },
       );
       setUploading(false);
-      send("conforme", blob.url);
+      send("conforme", url);
     } catch (err) {
       setUploading(false);
       console.error("Falha ao enviar foto de evidência:", err);
@@ -233,7 +233,7 @@ export function ChecklistItemRow({
       {item.photoUrl && (
         <div className="justification-box">
           <strong>Evidência:</strong>{" "}
-          <a href={item.photoUrl} target="_blank" rel="noopener noreferrer">
+          <a href={enderecoDoArquivo(item.photoUrl)} target="_blank" rel="noopener noreferrer">
             Ver foto
           </a>
         </div>

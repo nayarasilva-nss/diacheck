@@ -6,6 +6,12 @@ import { decrypt, getSessionCookie } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { organizations, users } from "@/lib/db/schema";
 import { organizationHasAccess } from "@/lib/auth/organization-access";
+import { enviosPrivadosLigados, tokenPrivado } from "@/lib/arquivos-servidor";
+
+/** O navegador pergunta aqui se os novos arquivos vão para o armazenamento privado. */
+export async function GET(): Promise<NextResponse> {
+  return NextResponse.json({ access: enviosPrivadosLigados() ? "private" : "public" });
+}
 
 export async function POST(request: Request): Promise<NextResponse> {
   const token = await getSessionCookie();
@@ -34,6 +40,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     const jsonResponse = await handleUpload({
       body,
       request,
+      ...(tokenPrivado() ? { token: tokenPrivado() } : {}),
       onBeforeGenerateToken: async (pathname) => {
         // Todo upload tem que estar dentro da pasta da própria empresa —
         // o caminho vem do cliente (ver ChecklistItemRow.tsx,

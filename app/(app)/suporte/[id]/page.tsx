@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { enderecoDoArquivo } from "@/lib/arquivos";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { obterTicket } from "@/lib/data/suporte";
@@ -58,7 +59,7 @@ export default async function ChamadoPage({ params }: { params: Promise<{ id: st
           </div>
           <p>{t.descricao}</p>
           {t.photoUrl && (
-            <a href={t.photoUrl} target="_blank" rel="noopener noreferrer">Ver foto anexada</a>
+            <a href={enderecoDoArquivo(t.photoUrl)} target="_blank" rel="noopener noreferrer">Ver foto anexada</a>
           )}
         </div>
         {t.mensagens.map((m) => (

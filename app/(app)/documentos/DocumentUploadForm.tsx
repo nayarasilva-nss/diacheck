@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { upload } from "@vercel/blob/client";
+import { enviarArquivo } from "@/lib/upload-client";
 import { createDocument } from "@/lib/actions/documents";
 import { FICHA_TECNICA_CATEGORY_ORDER } from "@/lib/domain/ficha-tecnica-categorias";
 
@@ -25,11 +25,7 @@ export function DocumentUploadForm({ organizationId }: { organizationId: number 
     setError(undefined);
     let fileUrl: string;
     try {
-      const blob = await upload(`org-${organizationId}/documentos/${Date.now()}-${file.name}`, file, {
-        access: "public",
-        handleUploadUrl: "/api/upload",
-      });
-      fileUrl = blob.url;
+      fileUrl = await enviarArquivo(`org-${organizationId}/documentos/${Date.now()}-${file.name}`, file);
     } catch {
       setUploading(false);
       setError("Falha ao enviar o arquivo. Tente novamente.");

@@ -2,6 +2,7 @@ import { and, asc, eq, gte, lt, lte, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { anomalies, checklistCompletions, checklistTypeItems, checklistTypes, requisicaoItens, requisicoes, units, users } from "@/lib/db/schema";
 import { daysBeforeISO } from "@/lib/date-utils";
+import { enderecoCompletoDoArquivo } from "@/lib/arquivos";
 
 export type Tabela = { nomeArquivo: string; colunas: string[]; linhas: (string | number | null)[][] };
 
@@ -37,7 +38,7 @@ export async function exportarChecklists(orgId: number, de: string, ate: string)
   return {
     nomeArquivo: `checklists-${de}-a-${ate}`,
     colunas: ["Data", "Unidade", "Responsável", "Checklist", "Item", "Status", "Justificativa", "Concluído em", "Foto"],
-    linhas: rows.map((r) => [dataBR(r.date), r.unidade, r.pessoa, r.checklist, r.item, STATUS_CHECK[r.status] ?? r.status, r.justificativa, dataHoraBR(r.concluidoEm), r.foto]),
+    linhas: rows.map((r) => [dataBR(r.date), r.unidade, r.pessoa, r.checklist, r.item, STATUS_CHECK[r.status] ?? r.status, r.justificativa, dataHoraBR(r.concluidoEm), r.foto ? enderecoCompletoDoArquivo(r.foto) : null]),
   };
 }
 

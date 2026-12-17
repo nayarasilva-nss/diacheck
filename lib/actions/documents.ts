@@ -1,6 +1,7 @@
 "use server";
 
 import { and, eq } from "drizzle-orm";
+import { arquivoDaEmpresa } from "@/lib/arquivos";
 import { revalidatePath } from "next/cache";
 import { requireGestor } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
@@ -37,6 +38,7 @@ export async function createDocument(
   }
   if (!fileUrl) return { error: "Envie um arquivo" };
   if (!user.organizationId) return { error: "Conta sem empresa associada" };
+  if (!arquivoDaEmpresa(fileUrl, user.organizationId)) return { error: "Arquivo inválido. Envie de novo." };
 
   await db.insert(documents).values({
     organizationId: user.organizationId,

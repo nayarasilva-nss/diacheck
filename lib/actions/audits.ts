@@ -1,6 +1,7 @@
 "use server";
 
 import { and, eq, inArray, max } from "drizzle-orm";
+import { arquivoDaEmpresa } from "@/lib/arquivos";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireGestor } from "@/lib/auth/dal";
@@ -81,8 +82,10 @@ export async function saveAuditAnswer(
   answerId: number,
   data: { status: AuditStatus | null; note: string; photoUrls: string[] },
 ) {
-  if (!(await loadDraft(auditId))) return { error: "Auditoria não editável" };
+  const rascunho = await loadDraft(auditId);
+  if (!rascunho) return { error: "Auditoria não editável" };
   if (data.status && !STATUSES.includes(data.status)) return { error: "Status inválido" };
+  if (!data.photoUrls.every((u) => arquivoDaEmpresa(u, rascunho.organizationId))) return { error: "Foto inválida. Envie de novo." };
   await db
     .update(auditAnswers)
     .set({ status: data.status, note: data.note.slice(0, 2000), photoUrls: data.photoUrls.slice(0, 12) })

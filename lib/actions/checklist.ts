@@ -18,6 +18,7 @@ import { recordAnomaly } from "@/lib/actions/anomalies";
 import { guessSetorFromText } from "@/lib/anomaly-constants";
 import { resolveEffectiveUnitId } from "@/lib/auth/covering-unit";
 import { checklistDayForInstant } from "@/lib/date-utils";
+import { arquivoDaEmpresa } from "@/lib/arquivos";
 import { contagensNoErp } from "@/lib/erp/contagens";
 import { ligacaoDaEmpresa } from "@/lib/erp/integracao";
 
@@ -80,6 +81,7 @@ export async function setChecklistItemStatus(
   }
 
   if (!user.organizationId) return { error: "Conta sem empresa associada" };
+  if (photoUrl && !arquivoDaEmpresa(photoUrl, user.organizationId)) return { error: "Foto inválida. Tire a foto de novo." };
   const context = await getItemContext(itemId, checklistTypeId, user.organizationId, user.id);
   if (!context) return { error: "Item não encontrado" };
 

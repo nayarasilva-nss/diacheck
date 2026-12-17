@@ -2,6 +2,8 @@ import { and, eq } from "drizzle-orm";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
 import { documents } from "@/lib/db/schema";
+import { tipoDoArquivo } from "@/lib/arquivos";
+import { abrirArquivoPrivado } from "@/lib/arquivos-servidor";
 
 // Só servimos arquivos hospedados no próprio blob storage (uploads seguem
 // por @vercel/blob). Bloqueia SSRF: URL arbitrária nunca é buscada no servidor.
@@ -39,6 +41,19 @@ export async function GET(
 
   if (!doc) {
     return new Response("Documento não encontrado", { status: 404 });
+  }
+
+  if (tipoDoArquivo(doc.fileUrl) === "privado") {
+    let arquivo;
+    try {
+      arquivo = await abrirArquivoPrivado(doc.fileUrl);
+    } catch {
+      return new Response("Erro ao carregar documento", { status: 502 });
+    }
+    if (!arquivo || arquivo.statusCode !== 200) return new Response("Documento não encontrado", { status: 404 });
+    return new Response(arquivo.stream, {
+      headers: { "Content-Type": arquivo.blob.contentType, "Content-Disposition": "inline", "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=300" },
+    });
   }
 
   if (!isAllowedFileUrl(doc.fileUrl)) {

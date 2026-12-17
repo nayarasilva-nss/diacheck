@@ -1,4 +1,6 @@
 import "server-only";
+import { tipoDoArquivo } from "@/lib/arquivos";
+import { abrirArquivoPrivado } from "@/lib/arquivos-servidor";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Document, Font, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
@@ -115,10 +117,18 @@ const s = StyleSheet.create({
  * novo uma vez: uma foto que some muda a altura da linha e a paginação. */
 async function loadImage(src: string, origin: string, attempts = 2): Promise<Buffer | null> {
   try {
-    const res = await fetch(new URL(src, origin), { signal: AbortSignal.timeout(10_000) });
-    if (res.status === 404) return null;
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const buf = Buffer.from(await res.arrayBuffer());
+    let buf: Buffer;
+    if (tipoDoArquivo(src) === "privado") {
+      // Foto privada: o servidor abre com a chave do armazenamento (não há endereço público).
+      const arquivo = await abrirArquivoPrivado(src);
+      if (!arquivo || arquivo.statusCode !== 200) return null;
+      buf = Buffer.from(await new Response(arquivo.stream).arrayBuffer());
+    } else {
+      const res = await fetch(new URL(src, origin), { signal: AbortSignal.timeout(10_000) });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      buf = Buffer.from(await res.arrayBuffer());
+    }
     const jpeg = buf[0] === 0xff && buf[1] === 0xd8;
     const png = buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
     return jpeg || png ? buf : null;

@@ -1,4 +1,5 @@
 import { nomeArquivoChecklist } from "@/lib/pdf/nome-arquivo";
+import { enderecoDoArquivo } from "@/lib/arquivos";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/dal";
@@ -147,9 +148,9 @@ export default async function DetalheRespostaPage({
             </div>
             {item.justification && <p style={{ margin: "6px 0 0", fontSize: 13.5 }}>{item.justification}</p>}
             {item.photoUrl && (
-              <a href={item.photoUrl} target="_blank" rel="noopener noreferrer">
+              <a href={enderecoDoArquivo(item.photoUrl)} target="_blank" rel="noopener noreferrer">
                 {/* eslint-disable-next-line @next/next/no-img-element -- foto de evidência de URL externa */}
-                <img src={item.photoUrl} alt="Foto de evidência" width={160} height={120} style={{ objectFit: "cover", borderRadius: 8, marginTop: 8 }} />
+                <img src={enderecoDoArquivo(item.photoUrl)} alt="Foto de evidência" width={160} height={120} style={{ objectFit: "cover", borderRadius: 8, marginTop: 8 }} />
               </a>
             )}
           </div>

@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
 import { supportTicketMessages, supportTickets, users } from "@/lib/db/schema";
 import { enviarPush } from "@/lib/push";
+import { arquivoDaEmpresa } from "@/lib/arquivos";
 import { idsDosMasters } from "@/lib/data/suporte";
 import { CATEGORIAS, STATUS_LABEL, isMaster } from "@/lib/suporte";
 
@@ -35,7 +36,8 @@ export async function criarTicket(_prev: SuporteState, formData: FormData): Prom
   if (!assunto) return { error: "Diga em poucas palavras qual é o assunto." };
   if (assunto.length > 160) return { error: "O assunto está grande demais. Use até 160 letras." };
   if (descricao.length < 10) return { error: "Conte um pouco mais: o que aconteceu, em qual tela e o que você esperava." };
-  if (photoUrl && !/^https:\/\//.test(photoUrl)) return { error: "Foto inválida. Tente anexar de novo." };
+  // A foto tem de ser do armazenamento do DiaCheck, na pasta da empresa de quem a enviou.
+  if (photoUrl && !(user.organizationId && arquivoDaEmpresa(photoUrl, user.organizationId))) return { error: "Foto inválida. Tente anexar de novo." };
 
   let alvoId = user.id;
   let orgId = user.organizationId;
