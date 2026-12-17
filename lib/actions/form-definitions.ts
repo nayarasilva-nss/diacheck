@@ -1,6 +1,7 @@
 "use server";
 
 import { isGestorProfile } from "@/lib/auth/profile";
+import { vinculosForaDaEmpresa } from "@/lib/auth/org-links";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/dal";
@@ -183,6 +184,11 @@ export async function createFormSubmission(
     const rawUnitId = Number(formData.get("unitId"));
     if (!rawUnitId) return { error: "Selecione a unidade" };
     effectiveUnitId = rawUnitId;
+    // O formulário só oferece unidades da empresa, mas o servidor não confia nisso.
+    const foraDaEmpresa = user.organizationId
+      ? await vinculosForaDaEmpresa(user.organizationId, { unitId: rawUnitId })
+      : "Conta sem empresa associada";
+    if (foraDaEmpresa) return { error: foraDaEmpresa };
   }
 
   const date = String(formData.get("date") ?? "").trim();

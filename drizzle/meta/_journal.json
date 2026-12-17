@@ -435,6 +435,13 @@
       "when": 1797539343509,
       "tag": "0061_limites_acesso",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797539690677,
+      "tag": "0062_isolamento_empresas",
+      "breakpoints": true
     }
   ]
 }

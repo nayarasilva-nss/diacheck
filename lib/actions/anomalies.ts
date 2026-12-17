@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { getCurrentUser, requireGestor } from "@/lib/auth/dal";
+import { isGestorProfile } from "@/lib/auth/profile";
 import { db } from "@/lib/db";
 import { enviarPush, idsDosGestores } from "@/lib/push";
 import { anomalies, units } from "@/lib/db/schema";
@@ -207,6 +208,20 @@ export async function markAnomalyTreated(formData: FormData) {
   const user = await getCurrentUser();
   const id = Number(formData.get("id"));
   if (!id || !user.organizationId) return;
+  // Só quem enxerga a anomalia pode tratá-la: gestor e RH (todas), gerente (da sua
+  // unidade) e quem a registrou. Antes, qualquer pessoa da empresa com o número servia.
+  const [alvo] = await db
+    .select({ unitId: anomalies.unitId, userId: anomalies.userId })
+    .from(anomalies)
+    .where(and(eq(anomalies.id, id), eq(anomalies.organizationId, user.organizationId)))
+    .limit(1);
+  if (!alvo) return;
+  const pode =
+    isGestorProfile(user.profile) ||
+    user.profile === "rh" ||
+    alvo.userId === user.id ||
+    (user.profile === "gerente" && user.unitId !== null && alvo.unitId === user.unitId);
+  if (!pode) return;
   await db
     .update(anomalies)
     .set({ status: "tratada", erpEnviadaEm: null })

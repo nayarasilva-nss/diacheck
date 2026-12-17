@@ -112,6 +112,15 @@ function isValidUnitMeasure(value: string): value is (typeof UNIT_MEASURES)[numb
   return (UNIT_MEASURES as readonly string[]).includes(value);
 }
 
+async function categoriaDaEmpresa(categoryId: number, organizationId: number) {
+  const [c] = await db
+    .select({ id: catalogCategories.id })
+    .from(catalogCategories)
+    .where(and(eq(catalogCategories.id, categoryId), eq(catalogCategories.organizationId, organizationId)))
+    .limit(1);
+  return Boolean(c);
+}
+
 export async function createCatalogItem(
   _prevState: ActionState,
   formData: FormData,
@@ -126,6 +135,7 @@ export async function createCatalogItem(
   if (!name || !isValidUnitMeasure(unitMeasure)) {
     return { error: "Preencha o nome e a unidade de medida" };
   }
+  if (categoryId && !(await categoriaDaEmpresa(categoryId, gestor.organizationId))) return { error: "Categoria inválida" };
 
   const existing = await db
     .select({ id: catalogItems.id })
@@ -155,6 +165,7 @@ export async function updateCatalogItem(
   if (!id || !name || !isValidUnitMeasure(unitMeasure)) {
     return { error: "Preencha o nome e a unidade de medida" };
   }
+  if (categoryId && !(await categoriaDaEmpresa(categoryId, gestor.organizationId!))) return { error: "Categoria inválida" };
 
   const [current] = await db
     .select({ organizationId: catalogItems.organizationId })

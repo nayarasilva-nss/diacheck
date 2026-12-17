@@ -118,6 +118,7 @@ const DIA: Secao = {
         "Conte o que aconteceu com detalhes: o quê, com quem e em que momento.",
         "Diga a causa que você percebeu e se houve consequência imediata.",
         "Informe o que foi feito na hora e, se quiser, deixe uma sugestão para a próxima vez.",
+        "Marcar como tratada: quem registrou, o gerente da unidade, o RH e o gestor. Os outros colegas só acompanham.",
       ],
     },
     {

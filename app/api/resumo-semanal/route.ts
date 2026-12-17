@@ -1,4 +1,5 @@
 import { getCurrentUser } from "@/lib/auth/dal";
+import { isGestorProfile } from "@/lib/auth/profile";
 import { getPainelGestor } from "@/lib/data/painel";
 import { getAnomaliesByScope } from "@/lib/data/anomalies";
 import { renderResumoSemanal } from "@/lib/pdf/resumo-semanal";
@@ -14,6 +15,8 @@ import { resolveBrandColors } from "@/lib/branding";
 export async function GET(req: Request) {
   const user = await getCurrentUser();
   if (!user.organizationId) return new Response("Conta sem empresa associada.", { status: 403 });
+  // O resumo traz todas as unidades e o ranking nominal: é do gestor (a tela que leva a ele já é).
+  if (!isGestorProfile(user.profile)) return new Response("Apenas o gestor pode gerar o resumo.", { status: 403 });
 
   const url = new URL(req.url);
   const iso = /^\d{4}-\d{2}-\d{2}$/;

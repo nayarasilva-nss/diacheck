@@ -31,7 +31,8 @@ export default async function EscalaPage({
   if (!canVerEscala(user)) redirect("/hoje");
 
   const { mes: rawMes, unit: rawUnit, previa: rawPrevia } = await searchParams;
-  const podePrevia = user.name === PREVIA_PARA && isGestorProfile(user.profile);
+  // A prévia é só da Nayara, na empresa dela (id 1): o nome sozinho não basta.
+  const podePrevia = user.name === PREVIA_PARA && user.organizationId === 1 && isGestorProfile(user.profile);
   const previa = podePrevia && rawPrevia && PREVIA[rawPrevia] ? rawPrevia : null;
   const hoje = checklistDayISO();
   const mes = rawMes && /^\d{4}-(0[1-9]|1[0-2])$/.test(rawMes) ? rawMes : hoje.slice(0, 7);

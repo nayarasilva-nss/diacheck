@@ -361,12 +361,12 @@ export async function getChecklistExportData(
   const [requester] = await db
     .select({ name: users.name, homeUnitId: users.unitId })
     .from(users)
-    .where(eq(users.id, userId))
+    .where(and(eq(users.id, userId), eq(users.organizationId, organizationId)))
     .limit(1);
   if (!requester) return null;
 
   const [unit] = unitId
-    ? await db.select({ name: units.name }).from(units).where(eq(units.id, unitId)).limit(1)
+    ? await db.select({ name: units.name }).from(units).where(and(eq(units.id, unitId), eq(units.organizationId, organizationId))).limit(1)
     : [null];
 
   const items = tarefasDoColaborador(

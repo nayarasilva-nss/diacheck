@@ -27,7 +27,8 @@ export async function GET(req: Request) {
 
   let prazo = 0;
   let atraso = 0;
-  const orgs = await db.select({ id: organizations.id }).from(organizations);
+  // Só empresas ativas: suspensas e pendentes não recebem avisos.
+  const orgs = await db.select({ id: organizations.id }).from(organizations).where(eq(organizations.status, "active"));
   for (const org of orgs) {
     for (const p of await getPendenciasDoDia(org.id)) {
       const hora = p.deadlineTime.slice(0, 5);
