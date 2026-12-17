@@ -26,6 +26,8 @@ import { canFecharCaixa } from "@/lib/auth/caixa";
 import { getAtrasosHoje } from "@/lib/data/painel";
 import { getMinhasRotinas } from "@/lib/data/rotinas";
 import { getUnits, resolveUnitScope } from "@/lib/data/units";
+import { deadlineMinutes, minutesIntoChecklistDay } from "@/lib/checklist-scoring";
+import { ordenarFila, urgenciaDoChecklist, urgenciaDaPendencia, type ItemDaFila } from "@/lib/fila-hoje";
 import { greeting, todayISO, todayShortLabel } from "@/lib/date-utils";
 import { UnitFilter } from "../UnitFilter";
 import { DateFilter } from "../DateFilter";
@@ -86,7 +88,6 @@ export default async function HojePage({
   const cobraLoja = user.profile === "gerente" || user.profile === "lider";
   const lojaDoDia = cobraLoja ? (await unidadeDaContagem(user, effectiveUnitId)).unidade : null;
   const pendLoja = cobraLoja ? await getPendenciasDaLoja(lojaDoDia ? { id: lojaDoDia.id, cnpj: lojaDoDia.cnpj } : null, user.organizationId!, canFecharCaixa(user)) : null;
-  const temPendLoja = !!pendLoja && (pendLoja.caixaOntem || pendLoja.requisicoes > 0 || pendLoja.ocorrencias > 0);
 
   const [pendencias, painelStats, ranking, filletingSummary, restoIngestaSummary, missingChecklist] =
     await Promise.all([
@@ -111,6 +112,35 @@ export default async function HojePage({
   const overallPct = totalItems > 0 ? Math.round((doneItems / totalItems) * 100) : 0;
 
   const sortedChecklists = [...checklists].sort((a, b) => a.name.localeCompare(b.name));
+
+  // Fila: tudo o que a pessoa precisa fazer, na ordem de urgência.
+  const agoraMin = minutesIntoChecklistDay(new Date());
+  const hojeISO = todayISO();
+  const itensFila: ItemDaFila[] = [];
+  for (const c of sortedChecklists) {
+    const feitos = c.items.filter((i) => i.status !== "pending").length;
+    if (c.items.length === 0 || feitos === c.items.length || c.prerequisitosPendentes.length > 0) continue;
+    const u = urgenciaDoChecklist(c.deadlineTime ? deadlineMinutes(c.deadlineTime) : null, agoraMin, c.deadlineTime);
+    const fotos = c.items.filter((i) => i.requiresPhoto).length;
+    const progresso = feitos > 0 ? `${feitos}/${c.items.length} itens` : `${c.items.length} itens${fotos > 0 ? ` · ${fotos} ${fotos === 1 ? "exige" : "exigem"} foto` : ""}`;
+    itensFila.push({ chave: `c${c.id}`, titulo: c.name, meta: [u.meta, progresso].filter(Boolean).join(" · "), href: `/checklist/${c.id}?type=daily`, acao: feitos > 0 ? "Continuar" : "Começar", nivel: u.nivel, ordem: u.ordem });
+  }
+  if (pendLoja?.caixaOntem) itensFila.push({ chave: "caixa", titulo: "Enviar o caixa de ontem", meta: "não foi enviado", href: `/caixa?data=${pendLoja.ontem}`, acao: "Fechar", nivel: 0, ordem: 0 });
+  if (pendLoja && pendLoja.requisicoes > 0) itensFila.push({ chave: "req", titulo: `Conferir ${pendLoja.requisicoes} requisiç${pendLoja.requisicoes === 1 ? "ão" : "ões"}`, meta: "chegaram e ainda não foram conferidas", href: "/requisicoes", acao: "Conferir", nivel: 1, ordem: 0 });
+  if (pendLoja && pendLoja.ocorrencias > 0) itensFila.push({ chave: "ocor", titulo: `Tratar ${pendLoja.ocorrencias} ocorrência${pendLoja.ocorrencias === 1 ? "" : "s"}`, meta: "abertas há mais de 3 dias", href: "/anomalias", acao: "Tratar", nivel: 1, ordem: 1 });
+  if (diferencas.length > 0) itensFila.push({ chave: "dif", titulo: `${diferencas.length} recebimento${diferencas.length === 1 ? "" : "s"} com diferença`, meta: "o recebido não bate com o enviado", href: "/requisicoes?tipo=externa", acao: "Ver", nivel: 1, ordem: 2 });
+  for (const p of pendencias) {
+    const u = urgenciaDaPendencia(p.prazo, hojeISO);
+    itensFila.push({ chave: `p${p.id}`, titulo: p.descricao, meta: [u.meta, p.setor].filter(Boolean).join(" · "), href: "/diario-de-bordo", acao: "Ver", nivel: u.nivel, ordem: u.ordem });
+  }
+  for (const a of coAudits) itensFila.push({ chave: `a${a.id}`, titulo: `Auditoria em conjunto · ${a.unitName}`, meta: `iniciada por ${a.auditorName}`, href: `/auditorias/${a.id}`, acao: "Abrir", nivel: 2, ordem: 0 });
+  for (const r of rotinasHoje) {
+    const feitos = r.itens.filter((i) => i.feito).length;
+    if (feitos < r.itens.length) itensFila.push({ chave: `r${r.id}`, titulo: r.nome, meta: `rotina · ${feitos}/${r.itens.length}`, href: "/rotinas", acao: "Abrir", nivel: 2, ordem: 1 });
+  }
+  const fila = ordenarFila(itensFila);
+  const proximaDaFila = fila[0] ?? null;
+  const restoDaFila = fila.slice(1, 7);
 
   return (
     <>
@@ -148,26 +178,6 @@ export default async function HojePage({
               <span>Abrir o calendário e marcar</span><span>→</span>
             </Link>
           </div>
-          {temPendLoja && pendLoja && (
-            <div className="tone-card warn" style={{ marginBottom: 16 }}>
-              <div className="tone-label">Pendências da loja</div>
-              {pendLoja.caixaOntem && (
-                <Link href={`/caixa?data=${pendLoja.ontem}`} className="quick-action-row">
-                  <span>O caixa de ontem não foi enviado</span><span>Fechar →</span>
-                </Link>
-              )}
-              {pendLoja.requisicoes > 0 && (
-                <Link href="/requisicoes" className="quick-action-row">
-                  <span>{pendLoja.requisicoes} requisiç{pendLoja.requisicoes === 1 ? "ão" : "ões"} sem conferir</span><span>Conferir →</span>
-                </Link>
-              )}
-              {pendLoja.ocorrencias > 0 && (
-                <Link href="/anomalias" className="quick-action-row">
-                  <span>{pendLoja.ocorrencias} ocorrência{pendLoja.ocorrencias === 1 ? "" : "s"} aberta{pendLoja.ocorrencias === 1 ? "" : "s"} há mais de 3 dias</span><span>Tratar →</span>
-                </Link>
-              )}
-            </div>
-          )}
           {atrasos.length > 0 && (
             <div className="tone-card bad" style={{ marginBottom: 16 }}>
               <div className="tone-label">Checklists em atraso · {atrasos.length}</div>
@@ -227,6 +237,44 @@ export default async function HojePage({
             </div>
           )}
 
+          {!isRh && proximaDaFila && (
+            <div className="turno-hero">
+              <div className="turno-hero-top">
+                {totalItems > 0 && (
+                  <div className="turno-ring" style={{ background: `conic-gradient(#fff ${overallPct}%, rgba(255,255,255,.3) 0)` }}>
+                    <div className="turno-ring-inner">{overallPct}%</div>
+                  </div>
+                )}
+                <div style={{ minWidth: 0 }}>
+                  <div className="turno-label">Próximo da fila · {fila.length} {fila.length === 1 ? "item" : "itens"}</div>
+                  <div className="turno-name">{proximaDaFila.titulo}</div>
+                  {proximaDaFila.meta && <div className="turno-meta">{proximaDaFila.meta}</div>}
+                </div>
+              </div>
+              <Link href={proximaDaFila.href} className="turno-cta">{proximaDaFila.acao}</Link>
+            </div>
+          )}
+          {!isRh && restoDaFila.length > 0 && (
+            <div className="today-card">
+              <div className="today-card-header">
+                <div className="today-card-title">Em seguida</div>
+                {fila.length > 7 && <span className="today-card-subtitle">e mais {fila.length - 7}</span>}
+              </div>
+              <div className="turno-lista">
+                {restoDaFila.map((f) => (
+                  <Link key={f.chave} href={f.href} className="turno-linha">
+                    <span className={`turno-marca ${f.nivel === 0 ? "andamento" : "aguardando"}`}></span>
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <span className="turno-linha-nome">{f.titulo}</span>
+                      {f.meta && <span className="turno-linha-meta">{f.meta}</span>}
+                    </span>
+                    <span className={`state-pill ${f.nivel === 0 ? "state-pill-andamento" : "state-pill-aguardando"}`}>{f.nivel === 0 ? "Urgente" : f.acao}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Gestor não precisa ter checklist atribuído — só aparece pra
               ele se de fato tiver algum (por opção/necessidade), sem o
               estado vazio que faz sentido pros outros perfis. */}
@@ -254,43 +302,17 @@ export default async function HojePage({
                       bloqueado: c.prerequisitosPendentes.length > 0,
                     };
                   });
-                  // o próximo passo: o que já está em andamento; senão o primeiro que dá para começar
-                  const proximo =
-                    linhas.find((l) => l.state === "andamento" && !l.bloqueado) ??
-                    linhas.find((l) => l.state === "aguardando" && !l.bloqueado);
                   return (
                     <>
-                      {proximo ? (
-                        <div className="turno-hero">
-                          <div className="turno-hero-top">
-                            {totalItems > 0 && (
-                              <div className="turno-ring" style={{ background: `conic-gradient(#fff ${overallPct}%, rgba(255,255,255,.3) 0)` }}>
-                                <div className="turno-ring-inner">{overallPct}%</div>
-                              </div>
-                            )}
-                            <div style={{ minWidth: 0 }}>
-                              <div className="turno-label">Seu turno agora</div>
-                              <div className="turno-name">{proximo.c.name}</div>
-                              <div className="turno-meta">
-                                {proximo.state === "andamento"
-                                  ? `${proximo.done}/${proximo.total} itens`
-                                  : `${proximo.total} itens${proximo.requiresPhoto > 0 ? ` · ${proximo.requiresPhoto} exigem foto` : ""}`}
-                              </div>
-                            </div>
-                          </div>
-                          <Link href={`/checklist/${proximo.c.id}?type=daily`} className="turno-cta">
-                            {proximo.state === "andamento" ? "Continuar" : "Começar"}
-                          </Link>
-                        </div>
-                      ) : linhas.every((l) => l.state === "concluido") ? (
+                      {fila.length === 0 && linhas.every((l) => l.state === "concluido") && (
                         <div className="turno-ok">
                           <div className="turno-ok-mark">✓</div>
                           <div>
-                            <div className="turno-ok-title">Todos os checklists concluídos</div>
-                            <div className="turno-ok-meta">{doneItems} de {totalItems} itens registrados</div>
+                            <div className="turno-ok-title">Tudo em dia</div>
+                            <div className="turno-ok-meta">{doneItems} de {totalItems} itens dos checklists registrados</div>
                           </div>
                         </div>
-                      ) : null}
+                      )}
 
                       <Link href="/resumo-do-dia" className="today-card-link" style={{ display: "block", margin: "0 0 12px" }}>Ver o resumo do dia</Link>
 
@@ -329,7 +351,7 @@ export default async function HojePage({
                                   {l.bloqueado
                                     ? `Termine primeiro: ${l.c.prerequisitosPendentes.join(", ")}`
                                     : l.state === "aguardando"
-                                      ? `${l.total} itens${l.requiresPhoto > 0 ? ` · ${l.requiresPhoto} exigem foto` : ""}`
+                                      ? `${l.total} itens${l.requiresPhoto > 0 ? ` · ${l.requiresPhoto} ${l.requiresPhoto === 1 ? "exige" : "exigem"} foto` : ""}`
                                       : `${l.done}/${l.total} itens`}
                                 </span>
                               </span>

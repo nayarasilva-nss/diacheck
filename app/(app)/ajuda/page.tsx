@@ -62,12 +62,14 @@ const DIA: Secao = {
   topicos: [
     {
       titulo: "Hoje",
-      sobre: "A primeira tela do dia. Serve para você saber por onde começar.",
+      sobre: "A primeira tela do dia. Ela monta uma fila com tudo o que você precisa fazer, do mais urgente para o menos.",
       onde: { href: "/hoje", label: "Abrir Hoje" },
       passos: [
         "No quadro Agenda estão os compromissos de hoje e dos próximos 7 dias. Toque em um para ver os detalhes.",
-        "Veja os seus checklists e quanto falta de cada um.",
-        "Confira as pendências da loja e toque nelas para resolver.",
+        "No quadro colorido, \"Próximo da fila\" é o que fazer agora. Toque no botão para ir direto ao assunto.",
+        "Em \"Em seguida\" estão os próximos da fila. O que já venceu aparece primeiro e com a marca Urgente; depois vêm os que têm horário-limite, do mais cedo ao mais tarde, e por fim os sem prazo.",
+        "A fila reúne os checklists, as rotinas, as pendências da loja (caixa de ontem, requisições para conferir, ocorrências paradas), as pendências do diário de bordo e as auditorias em conjunto.",
+        "Um checklist que depende de outro aparece na fila só depois que o outro for concluído.",
         "Volte aqui antes de ir embora para ver se não ficou nada para trás.",
       ],
     },

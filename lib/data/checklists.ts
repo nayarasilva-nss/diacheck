@@ -239,6 +239,7 @@ export async function getChecklistsForUser(
       ? (assignedUserNameById.get(checklistType.assignedUserId) ?? null)
       : null,
     prerequisitosPendentes: (prerequisitosPorTipo.get(checklistType.id) ?? []).map((p) => p.name),
+    deadlineTime: checklistType.deadlineTime ?? null,
     items: (itemsByType.get(checklistType.id) ?? []).map((item) => {
       const completion = completionByItem.get(item.id);
       return {
