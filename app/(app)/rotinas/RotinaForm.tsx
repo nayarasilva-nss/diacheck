@@ -1,14 +1,19 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { atualizarRotina, criarRotina, type RotinaState } from "@/lib/actions/rotinas";
 
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 export function RotinaForm({ rotina }: { rotina?: { id: number; nome: string; dias: number[]; lembreteHora: string | null; itens: string[] } }) {
   const [state, action, pending] = useActionState<RotinaState, FormData>(rotina ? atualizarRotina : criarRotina, undefined);
+  const ref = useRef<HTMLFormElement>(null);
+  // Depois de salvar, o formulário volta aos valores atuais (vazio, se for uma rotina nova).
+  useEffect(() => {
+    if (state?.ok) ref.current?.reset();
+  }, [state]);
   return (
-    <form action={action} className="rotina-form" key={state?.ok ? Date.now() : "f"}>
+    <form ref={ref} action={action} className="rotina-form">
       {rotina && <input type="hidden" name="id" value={rotina.id} />}
       <div className="form-group">
         <label htmlFor={`nome-${rotina?.id ?? "nova"}`}>Nome da rotina</label>
