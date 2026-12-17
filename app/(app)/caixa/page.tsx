@@ -22,7 +22,7 @@ export default async function CaixaPage({ searchParams }: { searchParams: Promis
   const data = dataPedida && /^\d{4}-\d{2}-\d{2}$/.test(dataPedida) && dataPedida <= hoje ? dataPedida : hoje;
 
   let dia: CaixaDoDia | null = null, erro: string | null = null;
-  const ligacao = await ligacaoDaEmpresa(user.organizationId);
+  const ligacao = await ligacaoDaEmpresa(user.organizationId, unidade?.cnpj);
   if (!ligacao) erro = "A ligação com o ERP não está configurada para esta empresa (Gerenciar › ERP).";
   else if (unidade) {
     try {

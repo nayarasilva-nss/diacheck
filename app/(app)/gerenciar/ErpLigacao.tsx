@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { aplicarEspelhoErp, enviarConferidasDesde, salvarItensErp, salvarSetoresFuncoes, salvarUnidadesErp, tentarPendentesErp, verEspelhoErp, type ActionState, type EstadoEspelho } from "@/lib/actions/erp";
+import { aplicarEspelhoErp, enviarConferidasDesde, salvarChavesLojas, salvarItensErp, salvarSetoresFuncoes, salvarUnidadesErp, tentarPendentesErp, verEspelhoErp, type ActionState, type EstadoEspelho } from "@/lib/actions/erp";
 import { sugerirFator, sugerirItemErp, type ItemErp } from "@/lib/erp/sugestao";
 
 type Local = { id: number; nome: string; tipo: string; unidade_cnpj: string; unidade: string };
@@ -248,5 +248,46 @@ export function EspelharCatalogo() {
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * A chave do ERP de cada loja (17/12/2026): gerada no ERP (Configurações › Empresa › Integrações) e colada aqui. Com ela
+ * o ERP só aceita os dados daquela loja. A chave gravada não volta para a tela: só se sabe que a loja tem uma.
+ */
+export function ChavesLojasErp({ lojas }: { lojas: { id: number; name: string; temChave: boolean }[] }) {
+  const [estado, setEstado] = useState<ActionState>();
+  const [salvando, iniciar] = useTransition();
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const fd = new FormData(form);
+        iniciar(async () => { const r = await salvarChavesLojas(undefined, fd); setEstado(r); if (r?.ok) form.reset(); });
+      }}
+      style={{ display: "grid", gap: 10 }}
+    >
+      <p className="items-count" style={{ margin: 0 }}>
+        Cada loja pode ter a sua chave do ERP: com ela, o ERP só aceita os dados daquela loja. Gere a chave no ERP, em Configurações › Empresa › Integrações › App de requisição, e cole aqui na loja certa. Loja sem chave própria usa a chave geral enquanto ela estiver ligada no ERP.
+      </p>
+      <table className="ranking-table">
+        <thead><tr><th>Loja</th><th>Situação</th><th>Colar a chave nova</th></tr></thead>
+        <tbody>{lojas.map((l) => (
+          <tr key={l.id}>
+            <td><strong>{l.name}</strong></td>
+            <td>{l.temChave ? <span className="status-pill completed">chave própria</span> : <span className="status-pill pending">usa a chave geral</span>}</td>
+            <td style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <input name={`chave-${l.id}`} type="password" autoComplete="off" placeholder="dck_…" aria-label={`Chave da loja ${l.name}`} style={{ minWidth: 220 }} />
+              {l.temChave && <label className="items-count" style={{ display: "inline-flex", gap: 4, margin: 0 }}><input type="checkbox" name={`tirar-${l.id}`} value="1" /> tirar a chave</label>}
+            </td>
+          </tr>
+        ))}</tbody>
+      </table>
+      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <button className="btn btn-primary" type="submit" disabled={salvando}>{salvando ? "Conferindo com o ERP…" : "Salvar chaves"}</button>
+        <Mensagem estado={estado} />
+      </div>
+    </form>
   );
 }

@@ -4,7 +4,7 @@ import { catalogItems, jobFunctions, requisicoes, units } from "@/lib/db/schema"
 import { reenviarRequisicaoErp } from "@/lib/actions/erp";
 import { ligacaoDaEmpresa, lerCatalogoErp, type ErpCatalogo } from "@/lib/erp/integracao";
 import { LigacaoErpForm } from "./LigacaoErpForm";
-import { EnviarAntigas, EspelharCatalogo, ProdutosErp, SetoresFuncoes, TentarPendentes, UnidadesErp } from "./ErpLigacao";
+import { ChavesLojasErp, EnviarAntigas, EspelharCatalogo, ProdutosErp, SetoresFuncoes, TentarPendentes, UnidadesErp } from "./ErpLigacao";
 
 const SITUACAO: Record<string, [string, string]> = {
   pendente: ["pendente", "pending"],
@@ -39,7 +39,8 @@ export async function ErpPainel({ organizationId }: { organizationId: number }) 
   }
 
   const [unidades, produtos, fila, enviadas, antigas, funcoes] = await Promise.all([
-    db.select({ id: units.id, name: units.name, erpCnpj: units.erpCnpj, erpLocalInternoId: units.erpLocalInternoId, erpLocalExternoId: units.erpLocalExternoId })
+    db.select({ id: units.id, name: units.name, erpCnpj: units.erpCnpj, erpLocalInternoId: units.erpLocalInternoId, erpLocalExternoId: units.erpLocalExternoId,
+        temChave: sql<boolean>`${units.erpApiToken} IS NOT NULL` })
       .from(units).where(eq(units.organizationId, organizationId)).orderBy(units.name),
     db.select({ id: catalogItems.id, name: catalogItems.name, unitMeasure: catalogItems.unitMeasure, erpItemCodigo: catalogItems.erpItemCodigo, erpFator: catalogItems.erpFator })
       .from(catalogItems).where(and(eq(catalogItems.organizationId, organizationId), eq(catalogItems.ativo, true))).orderBy(catalogItems.name),
@@ -103,6 +104,10 @@ export async function ErpPainel({ organizationId }: { organizationId: number }) 
           <div className="today-card">
             <div className="today-card-title" style={{ marginBottom: 10 }}>Unidades</div>
             <UnidadesErp unidades={unidades} empresas={catalogo.unidades} locais={catalogo.locais} />
+          </div>
+          <div className="today-card">
+            <div className="today-card-title" style={{ marginBottom: 10 }}>Chave de cada loja</div>
+            <ChavesLojasErp lojas={unidades.filter((u) => u.erpCnpj).map((u) => ({ id: u.id, name: u.name, temChave: u.temChave }))} />
           </div>
           <div className="today-card">
             <div className="today-card-title" style={{ marginBottom: 6 }}>Catálogo igual ao do ERP</div>

@@ -11,7 +11,7 @@ import { ANOMALY_SETORES, ANOMALY_TYPES } from "@/lib/data/anomalies";
 import { addHistoryEntry } from "@/lib/data/history";
 import { resolveEffectiveUnitId } from "@/lib/auth/covering-unit";
 import { enviarAcompanhamentoPendente, enviarOcorrenciaAoErp, excluirOcorrenciaNoErp } from "@/lib/erp/ocorrencias";
-import { ligacaoDaEmpresa } from "@/lib/erp/integracao";
+import { cnpjDaUnidade, ligacaoDaEmpresa } from "@/lib/erp/integracao";
 
 export type AnomalyFormState = { error?: string } | undefined;
 
@@ -194,10 +194,12 @@ export async function deleteAnomaly(formData: FormData) {
   const gestor = await requireGestor();
   const id = Number(formData.get("id"));
   if (!id || !gestor.organizationId) return;
-  await db
+  const [apagada] = await db
     .delete(anomalies)
-    .where(and(eq(anomalies.id, id), eq(anomalies.organizationId, gestor.organizationId)));
-  after(async () => excluirOcorrenciaNoErp(id, await ligacaoDaEmpresa(gestor.organizationId)));
+    .where(and(eq(anomalies.id, id), eq(anomalies.organizationId, gestor.organizationId)))
+    .returning({ unitId: anomalies.unitId });
+  // a chave da loja da anomalia (o ERP só deixa cada loja apagar o que é dela)
+  if (apagada) after(async () => excluirOcorrenciaNoErp(id, await ligacaoDaEmpresa(gestor.organizationId, await cnpjDaUnidade(apagada.unitId))));
   revalidatePath("/anomalias");
 }
 

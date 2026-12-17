@@ -241,6 +241,20 @@ const PEDIDOS: Secao = {
         "O menu só aparece quando existe algum formulário ativo.",
       ],
     },
+    {
+      titulo: "Chave do ERP de cada loja",
+      sobre: "Cada loja pode ter a sua chave do ERP. Com ela, o ERP só aceita os dados daquela loja.",
+      quem: "Gestores.",
+      onde: { href: "/gerenciar", label: "Abrir Gerenciar" },
+      passos: [
+        "No ERP, abra Configurações › Empresa › Integrações e, em App de requisição, toque em Gerar chave na loja.",
+        "Copie a chave na hora: ela aparece uma vez só.",
+        "No DiaCheck, abra Gerenciar › ERP › Chave de cada loja, cole a chave na loja certa e toque em Salvar chaves.",
+        "O DiaCheck confere com o ERP antes de gravar. Chave errada ou de outra loja é recusada.",
+        "Loja sem chave própria usa a chave geral enquanto ela estiver ligada no ERP.",
+        "Para trocar a chave, gere outra no ERP e cole aqui. A antiga para de valer na hora.",
+      ],
+    },
   ],
 };
 

@@ -35,7 +35,7 @@ export async function getPendenciasDaLoja(
   let caixaOntem = false;
   if (verCaixa && unit.cnpj) {
     try {
-      const ligacao = await ligacaoDaEmpresa(organizationId);
+      const ligacao = await ligacaoDaEmpresa(organizationId, unit.cnpj);
       if (ligacao) {
         const dia = await caixaNoErp(unit.cnpj, ontem, ligacao);
         caixaOntem = (!dia.desde || ontem >= dia.desde) && dia.fechamentos.length === 0;

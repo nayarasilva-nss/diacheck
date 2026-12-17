@@ -24,7 +24,7 @@ export default async function ContagemPage({ searchParams }: { searchParams: Pro
   if (!(await ligacaoDaEmpresa(user.organizationId))) erro = "A ligação com o ERP não está configurada para esta empresa (Gerenciar › ERP).";
   else if (unidade) {
     try {
-      ({ contagens, devidas, locais = [] } = await contagensNoErp(unidade.cnpj, await ligacaoDaEmpresa(user.organizationId)));
+      ({ contagens, devidas, locais = [] } = await contagensNoErp(unidade.cnpj, await ligacaoDaEmpresa(user.organizationId, unidade.cnpj)));
     } catch (e) {
       erro = e instanceof Error ? e.message : "Não foi possível falar com o ERP.";
     }

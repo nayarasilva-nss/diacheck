@@ -1,0 +1,1 @@
+ALTER TABLE "units" ADD COLUMN "erp_api_token" text;

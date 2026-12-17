@@ -9,7 +9,7 @@ import { canCreateSolicitacao } from "@/lib/auth/solicitacoes";
 import { db } from "@/lib/db";
 import { solicitacoes, solicitacaoItens } from "@/lib/db/schema";
 import { cancelarSolicitacaoNoErp, enviarChegadaAoErp, enviarSolicitacaoAoErp } from "@/lib/erp/solicitacoes";
-import { ligacaoDaEmpresa } from "@/lib/erp/integracao";
+import { cnpjDaUnidade, ligacaoDaEmpresa } from "@/lib/erp/integracao";
 import { after } from "next/server";
 
 export type ActionState = { error?: string } | undefined;
@@ -120,7 +120,7 @@ export async function cancelSolicitacao(formData: FormData) {
   if (itens.some((i) => i.status !== "pendente")) return;
 
   await db.update(solicitacoes).set({ status: "cancelada" }).where(and(eq(solicitacoes.id, id), eq(solicitacoes.organizationId, user.organizationId)));
-  after(async () => cancelarSolicitacaoNoErp(id, await ligacaoDaEmpresa(user.organizationId)));
+  after(async () => cancelarSolicitacaoNoErp(id, await ligacaoDaEmpresa(user.organizationId, await cnpjDaUnidade(existing.unitId))));
   revalidateSolicitacaoViews();
 }
 
@@ -133,10 +133,10 @@ export async function deleteSolicitacao(formData: FormData) {
   const deleted = await db
     .delete(solicitacoes)
     .where(and(eq(solicitacoes.id, id), eq(solicitacoes.organizationId, user.organizationId)))
-    .returning({ id: solicitacoes.id });
+    .returning({ id: solicitacoes.id, unitId: solicitacoes.unitId });
   // Só avisa o ERP se a exclusão autorizada aconteceu de fato.
   if (deleted.length === 0) return;
-  after(async () => cancelarSolicitacaoNoErp(id, await ligacaoDaEmpresa(user.organizationId)));
+  after(async () => cancelarSolicitacaoNoErp(id, await ligacaoDaEmpresa(user.organizationId, await cnpjDaUnidade(deleted[0]!.unitId))));
   revalidateSolicitacaoViews();
 }
 

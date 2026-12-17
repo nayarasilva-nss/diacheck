@@ -23,7 +23,7 @@ export async function enviarOcorrenciaAoErp(id: number): Promise<boolean> {
     .limit(1);
   if (!a?.cnpj) return false;
   // Liga no ERP da própria empresa; sem ligação configurada, não há para onde enviar.
-  const ligacao = await ligacaoDaEmpresa(a.organizationId);
+  const ligacao = await ligacaoDaEmpresa(a.organizationId, a.cnpj);
   if (!ligacao) return false;
   try {
     const resposta = await chamarErp("/api/ocorrencias", {
@@ -80,7 +80,7 @@ export async function enviarRestoAoErp(id: number): Promise<boolean> {
     .limit(1);
   if (!r?.cnpj) return false;
   // Liga no ERP da própria empresa; sem ligação configurada, não há para onde enviar.
-  const ligacao = await ligacaoDaEmpresa(r.organizationId);
+  const ligacao = await ligacaoDaEmpresa(r.organizationId, r.cnpj);
   if (!ligacao) return false;
   try {
     const resposta = await chamarErp("/api/resto-ingestao", {

@@ -16,7 +16,7 @@ export default async function ContagemFolhaPage({ params, searchParams }: { para
   if (!unidade || !Number.isInteger(id)) redirect("/contagem");
   let contagem;
   try {
-    contagem = await contagemNoErp(id, unidade.cnpj, await ligacaoDaEmpresa(user.organizationId));
+    contagem = await contagemNoErp(id, unidade.cnpj, await ligacaoDaEmpresa(user.organizationId, unidade.cnpj));
   } catch (e) {
     return (
       <>

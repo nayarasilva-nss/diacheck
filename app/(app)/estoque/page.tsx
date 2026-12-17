@@ -37,7 +37,7 @@ export default async function EstoquePage({
   if (!(await ligacaoDaEmpresa(user.organizationId))) erro = "A ligação com o ERP não está configurada para esta empresa (Gerenciar › ERP).";
   else if (unidade) {
     try {
-      dados = await estoqueNoErp(unidade.cnpj, await ligacaoDaEmpresa(user.organizationId));
+      dados = await estoqueNoErp(unidade.cnpj, await ligacaoDaEmpresa(user.organizationId, unidade.cnpj));
     } catch (e) {
       erro = e instanceof Error ? e.message : "Não foi possível falar com o ERP.";
     }

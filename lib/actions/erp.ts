@@ -1,12 +1,12 @@
 "use server";
 
-import { and, eq, gte, inArray } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { requireGestor } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
 import { catalogItems, jobFunctions, organizations, requisicoes, units } from "@/lib/db/schema";
-import { enviarPendentesAoErp, enviarRequisicaoAoErp } from "@/lib/erp/integracao";
+import { chamarErp, enviarPendentesAoErp, enviarRequisicaoAoErp, ligacaoDaEmpresa } from "@/lib/erp/integracao";
 import { enviarAcompanhamentoPendente } from "@/lib/erp/ocorrencias";
 import { aplicarEspelho, planoEspelho, type PlanoEspelho } from "@/lib/erp/espelho";
 import { empresaPodeUsarErp } from "@/lib/erp/connection-policy";
@@ -186,4 +186,41 @@ export async function salvarLigacaoErp(_prev: ActionState, formData: FormData): 
     .where(eq(organizations.id, gestor.organizationId));
   revalidatePath("/gerenciar");
   return { ok: url ? "Ligação com o ERP salva." : "Ligação desligada: o checklist segue funcionando sozinho." };
+}
+
+/**
+ * A chave do ERP de cada loja (17/12/2026), gerada no ERP em Configurações › Empresa › Integrações. Antes de gravar,
+ * confere com o ERP que a chave é mesmo daquela loja (o ERP recusa com 401 a chave errada e com 403 a de outra loja).
+ * "tirar" apaga a chave da loja: ela volta a usar a chave geral, se houver. A chave nunca volta para a tela.
+ */
+export async function salvarChavesLojas(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const gestor = await requireGestorErp();
+  if (!gestor.organizationId) return { error: "Conta sem empresa associada" };
+  const lojas = await db.select({ id: units.id, name: units.name, cnpj: units.erpCnpj })
+    .from(units).where(and(eq(units.organizationId, gestor.organizationId), isNotNull(units.erpCnpj)));
+  const base = await ligacaoDaEmpresa(gestor.organizationId);
+  const feitas: string[] = [];
+  for (const u of lojas) {
+    if (formData.get(`tirar-${u.id}`) === "1") {
+      await db.update(units).set({ erpApiToken: null }).where(and(eq(units.id, u.id), eq(units.organizationId, gestor.organizationId)));
+      feitas.push(`${u.name}: chave tirada`);
+      continue;
+    }
+    const chave = String(formData.get(`chave-${u.id}`) ?? "").trim();
+    if (!chave) continue;
+    if (!base) return { error: "Falta o endereço do ERP na ligação da empresa." };
+    let aviso = "";
+    try {
+      const r = await chamarErp(`/api/estoque?cnpj=${u.cnpj}`, { signal: AbortSignal.timeout(8_000) }, { url: base.url, token: chave });
+      if (r.status === 401) return { error: `${u.name}: o ERP não reconhece essa chave (copiada inteira? foi revogada?). Nada foi gravado desta loja.` };
+      if (r.status === 403) return { error: `${u.name}: essa chave é de outra loja no ERP. Nada foi gravado desta loja.` };
+      if (!r.ok) aviso = " (o ERP respondeu com erro ao conferir; gravada assim mesmo)";
+    } catch {
+      aviso = " (o ERP não respondeu para conferir; gravada assim mesmo)";
+    }
+    await db.update(units).set({ erpApiToken: chave }).where(and(eq(units.id, u.id), eq(units.organizationId, gestor.organizationId)));
+    feitas.push(`${u.name}: chave gravada${aviso}`);
+  }
+  revalidatePath("/gerenciar");
+  return feitas.length ? { ok: `${feitas.join(" · ")}.` } : { error: "Nenhuma chave colada." };
 }

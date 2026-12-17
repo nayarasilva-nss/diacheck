@@ -38,7 +38,7 @@ export async function enviarFechamentoCaixa(unidadeId: number, f: FechamentoForm
   const vendaInvalida = vendidos.find((v) => v.codigo.trim() === "" || v.valor.trim() === "" || !dinheiro(v.valor) || !["Dinheiro", "Cartão", "Pix"].includes(v.forma));
   if (vendaInvalida) return { error: "Em cada aquisição de voucher, informe o código, o valor e como o cliente pagou." };
   const caixa = f.caixa.trim().slice(0, 40) || `Caixa ${user.name.split(" ")[0]}`;
-  const ligacao = await ligacaoDaEmpresa(user.organizationId);
+  const ligacao = await ligacaoDaEmpresa(user.organizationId, unidade.cnpj);
   // O ERP identifica o caixa por unidade + dia + nome. Dois caixas com o mesmo nome no mesmo dia viram um só, e o
   // segundo apagaria o primeiro: por isso não deixa mandar por cima do caixa de outra pessoa.
   try {

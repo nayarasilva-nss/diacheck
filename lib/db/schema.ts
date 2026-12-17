@@ -134,6 +134,9 @@ export const units = pgTable(
     erpCnpj: varchar("erp_cnpj", { length: 14 }),
     erpLocalInternoId: integer("erp_local_interno_id"),
     erpLocalExternoId: integer("erp_local_externo_id"),
+    // A chave do ERP só desta loja (17/12/2026), gerada no ERP em Configurações › Empresa › Integrações: com ela o ERP
+    // só aceita os dados desta loja. Sem ela, a loja usa a chave geral da empresa. Nunca volta para a tela.
+    erpApiToken: text("erp_api_token"),
   },
   (table) => [uniqueIndex("units_org_name_idx").on(table.organizationId, table.name)],
 );

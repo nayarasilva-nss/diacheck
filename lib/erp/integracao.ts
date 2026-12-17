@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { catalogItems, jobFunctions, organizations, requisicaoItens, requisicoes, units, users } from "@/lib/db/schema";
 import { checklistDayForInstant } from "@/lib/date-utils";
@@ -19,21 +19,32 @@ export type { LigacaoErp } from "./connection-policy";
  * do servidor. As demais empresas não acessam ERP, mesmo que tenham credenciais.
  */
 
-/** Resolve a ligação apenas para uma empresa existente e autorizada. */
-export async function ligacaoDaEmpresa(organizationId: number | null | undefined): Promise<LigacaoErp | null> {
+/**
+ * Resolve a ligação apenas para uma empresa existente e autorizada. Com `cnpj` (a loja do pedido), usa a chave daquela
+ * loja quando ela tem uma (o ERP só aceita dela os dados da própria loja); senão a chave geral.
+ */
+export async function ligacaoDaEmpresa(organizationId: number | null | undefined, cnpj?: string | null): Promise<LigacaoErp | null> {
   if (!organizationId) return null;
-  const [org] = await db
-    .select({ url: organizations.erpApiUrl, token: organizations.erpApiToken })
-    .from(organizations)
-    .where(eq(organizations.id, organizationId))
-    .limit(1);
+  const [[org], lojas] = await Promise.all([
+    db.select({ url: organizations.erpApiUrl, token: organizations.erpApiToken })
+      .from(organizations).where(eq(organizations.id, organizationId)).limit(1),
+    db.select({ cnpj: units.erpCnpj, token: units.erpApiToken })
+      .from(units).where(and(eq(units.organizationId, organizationId), isNotNull(units.erpCnpj), isNotNull(units.erpApiToken))),
+  ]);
   return selecionarLigacaoErp(organizationId, org, {
     organizationId: process.env.ERP_ORGANIZATION_ID,
     url: process.env.ERP_API_URL,
     token: process.env.ERP_API_TOKEN,
-  });
+  }, lojas.map((l) => ({ cnpj: l.cnpj!, token: l.token! })), cnpj);
 }
 
+
+/** O CNPJ do ERP de uma unidade daqui (para escolher a chave da loja num pedido que só leva o id). */
+export async function cnpjDaUnidade(unitId: number | null | undefined): Promise<string | null> {
+  if (!unitId) return null;
+  const [u] = await db.select({ cnpj: units.erpCnpj }).from(units).where(eq(units.id, unitId)).limit(1);
+  return u?.cnpj ?? null;
+}
 
 export type ErpCatalogo = {
   itens: ItemErp[];
@@ -144,21 +155,31 @@ export async function definirDestinos(requisicaoId: number, organizationId?: num
   }
 }
 
-/** A situação no ERP das solicitações de compra destas requisições (id → situação), para a tela acompanhar. */
+/**
+ * A situação no ERP das solicitações de compra destas requisições (id → situação), para a tela acompanhar. Pergunta loja
+ * a loja: com a chave de uma loja, o ERP só responde as dela.
+ */
 export async function situacaoComprasNoErp(requisicaoIds: number[], organizationId: number): Promise<Record<number, { numero: string; status: string; pedido: string | null }>> {
   if (requisicaoIds.length === 0) return {};
-  const ligacao = await ligacaoDaEmpresa(organizationId);
-  if (!ligacao) return {};
-  try {
-    const ids = requisicaoIds.map((id) => `checklist-${id}`).join(",");
-    // tempo curto: a tela não espera o ERP
-    const resposta = await chamarErp(`/api/solicitacoes-compra?ids=${encodeURIComponent(ids)}`, { signal: AbortSignal.timeout(4_000) }, ligacao);
-    if (!resposta.ok) return {};
-    const dados = (await resposta.json()) as { solicitacoes: { id_externo: string; numero: string; status: string; pedido: string | null }[] };
-    return Object.fromEntries(dados.solicitacoes.map((s) => [Number(s.id_externo.replace("checklist-", "")), { numero: s.numero, status: s.status, pedido: s.pedido }]));
-  } catch {
-    return {};
-  }
+  const reqs = await db.select({ id: requisicoes.id, cnpj: units.erpCnpj }).from(requisicoes)
+    .innerJoin(units, eq(units.id, requisicoes.unitId))
+    .where(and(eq(requisicoes.organizationId, organizationId), inArray(requisicoes.id, requisicaoIds)));
+  const porLoja = new Map<string | null, number[]>();
+  for (const r of reqs) porLoja.set(r.cnpj, [...(porLoja.get(r.cnpj) ?? []), r.id]);
+  const partes = await Promise.all([...porLoja].map(async ([cnpj, ids]) => {
+    const ligacao = await ligacaoDaEmpresa(organizationId, cnpj);
+    if (!ligacao) return [];
+    try {
+      // tempo curto: a tela não espera o ERP
+      const resposta = await chamarErp(`/api/solicitacoes-compra?ids=${encodeURIComponent(ids.map((id) => `checklist-${id}`).join(","))}`,
+        { signal: AbortSignal.timeout(4_000) }, ligacao);
+      if (!resposta.ok) return [];
+      return ((await resposta.json()) as { solicitacoes: { id_externo: string; numero: string; status: string; pedido: string | null }[] }).solicitacoes;
+    } catch {
+      return [];
+    }
+  }));
+  return Object.fromEntries(partes.flat().map((s) => [Number(s.id_externo.replace("checklist-", "")), { numero: s.numero, status: s.status, pedido: s.pedido }]));
 }
 
 /**
@@ -252,8 +273,9 @@ const ENVIADA: ResultadoEnvio = { status: "enviada", mensagem: null, numero: nul
 
 /** A requisição foi excluída aqui: cancela no ERP a aberta e a solicitação de compra (não há mais onde gravar o resultado). */
 export async function cancelarExcluidaNoErp(requisicaoId: number): Promise<void> {
-  const [req] = await db.select({ organizationId: requisicoes.organizationId }).from(requisicoes).where(eq(requisicoes.id, requisicaoId)).limit(1);
-  const ligacao = await ligacaoDaEmpresa(req?.organizationId);
+  const [req] = await db.select({ organizationId: requisicoes.organizationId, cnpj: units.erpCnpj }).from(requisicoes)
+    .innerJoin(units, eq(units.id, requisicoes.unitId)).where(eq(requisicoes.id, requisicaoId)).limit(1);
+  const ligacao = await ligacaoDaEmpresa(req?.organizationId, req?.cnpj);
   if (!ligacao) return;
   const r = combinar(await cancelarNoErp(requisicaoId, ligacao), await cancelarSolicitacaoNoErp(requisicaoId, ligacao));
   if (r.status !== "enviada") console.error(`Requisição ${requisicaoId} excluída, mas o ERP não cancelou: ${r.mensagem}`);
@@ -296,7 +318,7 @@ export async function enviarRequisicaoAoErp(requisicaoId: number): Promise<Resul
     .where(eq(requisicoes.id, requisicaoId))
     .limit(1);
   if (!req) return { status: "erro", mensagem: "Requisição não encontrada.", numero: null };
-  const ligacao = await ligacaoDaEmpresa(req.organizationId);
+  const ligacao = await ligacaoDaEmpresa(req.organizationId, req.erpCnpj);
   if (!ligacao) return gravar(req.id, { status: "pendente", mensagem: "A ligação com o ERP ainda não está configurada.", numero: null });
   const externa = req.tipo === "externa";
   if (req.status === "cancelada") {

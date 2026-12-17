@@ -23,7 +23,7 @@ export async function enviarSolicitacaoAoErp(id: number): Promise<boolean> {
     .limit(1);
   if (!s?.cnpj) return false;
   // Liga no ERP da própria empresa; sem ligação configurada, não há para onde enviar.
-  const ligacao = await ligacaoDaEmpresa(s.organizationId);
+  const ligacao = await ligacaoDaEmpresa(s.organizationId, s.cnpj);
   if (!ligacao) return false;
   const itens = await db.select().from(solicitacaoItens).where(eq(solicitacaoItens.solicitacaoId, id)).orderBy(asc(solicitacaoItens.id));
   const corpo = s.status === "cancelada"
@@ -59,8 +59,9 @@ export async function cancelarSolicitacaoNoErp(id: number, ligacao?: LigacaoErp 
 
 /** O ok (ou o desfazer) da chegada de um item. */
 export async function enviarChegadaAoErp(solicitacaoId: number, itemId: number, chegou: boolean): Promise<boolean> {
-  const [s] = await db.select({ organizationId: solicitacoes.organizationId }).from(solicitacoes).where(eq(solicitacoes.id, solicitacaoId)).limit(1);
-  const ligacao = await ligacaoDaEmpresa(s?.organizationId);
+  const [s] = await db.select({ organizationId: solicitacoes.organizationId, cnpj: units.erpCnpj }).from(solicitacoes)
+    .innerJoin(units, eq(units.id, solicitacoes.unitId)).where(eq(solicitacoes.id, solicitacaoId)).limit(1);
+  const ligacao = await ligacaoDaEmpresa(s?.organizationId, s?.cnpj);
   if (!ligacao) return false;
   try {
     const resposta = await chamarErp("/api/solicitacoes-compra", {
@@ -101,23 +102,30 @@ type ItemErp = { id_externo: string | null; aprovacao: string | null; motivo: st
  * previsão) e guarda aqui, para a tela e o resumo. Tempo curto: ERP fora do ar, a tela mostra o que já sabia.
  */
 export async function sincronizarSolicitacoesDoErp(organizationId: number): Promise<void> {
-  const ligacao = await ligacaoDaEmpresa(organizationId);
-  if (!ligacao) return;
+  if (!(await ligacaoDaEmpresa(organizationId))) return;
   const abertas = await db
-    .select({ id: solicitacoes.id })
+    .select({ id: solicitacoes.id, cnpj: units.erpCnpj })
     .from(solicitacoes)
+    .innerJoin(units, eq(units.id, solicitacoes.unitId))
     .where(and(eq(solicitacoes.organizationId, organizationId), eq(solicitacoes.status, "aberta"), isNotNull(solicitacoes.erpEnviadaEm)))
     .limit(200);
   if (abertas.length === 0) return;
-  let dados: { solicitacoes: { id_externo: string; itens: ItemErp[] }[] };
-  try {
-    const resposta = await chamarErp(`/api/solicitacoes-compra?ids=${encodeURIComponent(abertas.map((a) => idExterno(a.id)).join(","))}`,
-      { signal: AbortSignal.timeout(4_000) }, ligacao);
-    if (!resposta.ok) return;
-    dados = await resposta.json();
-  } catch {
-    return;
+  // loja a loja: com a chave de uma loja, o ERP só responde as solicitações dela
+  const porLoja = new Map<string | null, number[]>();
+  for (const a of abertas) porLoja.set(a.cnpj, [...(porLoja.get(a.cnpj) ?? []), a.id]);
+  const dados: { solicitacoes: { id_externo: string; itens: ItemErp[] }[] } = { solicitacoes: [] };
+  for (const [cnpj, ids] of porLoja) {
+    const ligacao = await ligacaoDaEmpresa(organizationId, cnpj);
+    if (!ligacao) continue;
+    try {
+      const resposta = await chamarErp(`/api/solicitacoes-compra?ids=${encodeURIComponent(ids.map((id) => idExterno(id)).join(","))}`,
+        { signal: AbortSignal.timeout(4_000) }, ligacao);
+      if (resposta.ok) dados.solicitacoes.push(...((await resposta.json()) as typeof dados).solicitacoes);
+    } catch {
+      // ERP fora do ar: a tela mostra o que já sabia
+    }
   }
+  if (dados.solicitacoes.length === 0) return;
   const locais = await db.select({ id: solicitacaoItens.id, chegou: solicitacaoItens.chegou }).from(solicitacaoItens)
     .where(inArray(solicitacaoItens.solicitacaoId, abertas.map((a) => a.id)));
   const chegouAqui = new Set(locais.filter((l) => l.chegou).map((l) => l.id));

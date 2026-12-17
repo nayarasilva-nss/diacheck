@@ -166,7 +166,7 @@ export async function setChecklistItemStatus(
     }
     let semana;
     try {
-      ({ semana } = await contagensNoErp(unidade.cnpj, await ligacaoDaEmpresa(user.organizationId)));
+      ({ semana } = await contagensNoErp(unidade.cnpj, await ligacaoDaEmpresa(user.organizationId, unidade.cnpj)));
     } catch (e) {
       return { error: e instanceof Error ? e.message : "Não foi possível falar com o ERP agora." };
     }

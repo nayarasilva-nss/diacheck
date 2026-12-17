@@ -421,6 +421,13 @@
       "when": 1797528552798,
       "tag": "0059_unidades_ativas",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797537317949,
+      "tag": "0060_chave_erp_por_loja",
+      "breakpoints": true
     }
   ]
 }
