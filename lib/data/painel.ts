@@ -6,7 +6,8 @@ import { modelosExtrasDe, tarefasDoColaborador, tarefasEscondidasDe } from "@/li
 import { checklistCompletions, checklistTypeItems, checklistTypes, units, users } from "@/lib/db/schema";
 import { daysBeforeISO } from "@/lib/date-utils";
 import { deadlineMinutes, effortScore, minutesIntoChecklistDay, punctualityScore, qualityScore, type ScoreItem } from "@/lib/checklist-scoring";
-import { checklistDayISO } from "@/lib/date-utils";
+import { checklistDayForInstant, checklistDayISO } from "@/lib/date-utils";
+import { entraNaConta, unidadeDoChecklist } from "@/lib/indicadores";
 
 export type RankingRow = {
   userId: number;
@@ -49,11 +50,11 @@ function eachDay(from: string, to: string) {
  * dela, ou geral). Não há agenda por horário: o dia inteiro é a janela.
  * Checklists semanais ficam de fora.
  */
-type Inst = { userId: number; userName: string; unitId: number | null; unitName: string | null; typeName: string; deadlineTime: string | null; answered: number; total: number; date: string; state: "none" | "partial" | "done"; p: number | null; e: number | null; q: number | null };
+type Inst = { modeloAtivo: boolean; userId: number; userName: string; unitId: number | null; unitName: string | null; typeName: string; deadlineTime: string | null; answered: number; total: number; date: string; state: "none" | "partial" | "done"; p: number | null; e: number | null; q: number | null };
 
 async function loadInstances(organizationId: number, from: string, to: string, unitId: number | null, jobFunctionId: number | null = null) {
   const people = await db
-    .select({ id: users.id, name: users.name, unitId: users.unitId, unitName: units.name, jobFunctionId: users.jobFunctionId, folgaDias: users.folgaDias, obrigatorio: users.checklistObrigatorio })
+    .select({ id: users.id, name: users.name, unitId: users.unitId, unitName: units.name, jobFunctionId: users.jobFunctionId, folgaDias: users.folgaDias, obrigatorio: users.checklistObrigatorio, createdAt: users.createdAt })
     .from(users)
     .leftJoin(units, eq(units.id, users.unitId))
     .where(
@@ -61,15 +62,16 @@ async function loadInstances(organizationId: number, from: string, to: string, u
         eq(users.organizationId, organizationId),
         inArray(users.profile, ["gerente", "lider"]),
         isNotNull(users.unitId),
-        unitId ? eq(users.unitId, unitId) : undefined,
         jobFunctionId ? eq(users.jobFunctionId, jobFunctionId) : undefined,
       ),
     );
+  // O filtro por unidade vale para onde o checklist aconteceu (abaixo), não para o cadastro de hoje.
+  const nomesDasUnidades = new Map((await db.select({ id: units.id, name: units.name }).from(units).where(eq(units.organizationId, organizationId))).map((u) => [u.id, u.name]));
 
   const types = await db
-    .select({ id: checklistTypes.id, name: checklistTypes.name, jobFunctionId: checklistTypes.jobFunctionId, assignedUserId: checklistTypes.assignedUserId, deadlineTime: checklistTypes.deadlineTime })
+    .select({ id: checklistTypes.id, name: checklistTypes.name, jobFunctionId: checklistTypes.jobFunctionId, assignedUserId: checklistTypes.assignedUserId, deadlineTime: checklistTypes.deadlineTime, active: checklistTypes.active, createdAt: checklistTypes.createdAt })
     .from(checklistTypes)
-    .where(and(eq(checklistTypes.organizationId, organizationId), eq(checklistTypes.type, "daily"), eq(checklistTypes.active, true)));
+    .where(and(eq(checklistTypes.organizationId, organizationId), eq(checklistTypes.type, "daily")));
   const items = types.length
     ? await db
         .select({ id: checklistTypeItems.id, checklistTypeId: checklistTypeItems.checklistTypeId, requiresPhoto: checklistTypeItems.requiresPhoto, ownerUserId: checklistTypeItems.ownerUserId })
@@ -98,26 +100,37 @@ async function loadInstances(organizationId: number, from: string, to: string, u
   const escala = await carregarEscala(organizationId, people.map((p) => p.id), from, to);
   const insts: Inst[] = [];
   for (const p of people) {
+    const pessoaDesde = checklistDayForInstant(p.createdAt);
     for (const t of types) {
       const visible = extrasPorPessoa.get(p.id)?.has(t.id) || (t.assignedUserId !== null ? t.assignedUserId === p.id : t.jobFunctionId === null || t.jobFunctionId === p.jobFunctionId);
       const typeItems = tarefasDoColaborador(itemsByType.get(t.id) ?? [], p.id, escondidasPorPessoa.get(p.id));
       if (!visible || typeItems.length === 0) continue;
+      const modeloDesde = checklistDayForInstant(t.createdAt);
       for (const date of days) {
         if (escala.deFolga(p.id, p.folgaDias, date)) continue; // dia de folga: não era esperado
         const answered = byKey.get(`${t.id}|${p.id}|${date}`) ?? [];
+        const respondidas = answered.filter((a) => a.status !== "pending");
         const scoreItems: ScoreItem[] = typeItems.map((it) => {
           const c = answered.find((a) => a.itemId === it.id && a.status !== "pending");
           return { status: c?.status ?? "pending", justification: c?.justification ?? null, photoUrl: c?.photoUrl ?? null, requiresPhoto: it.requiresPhoto, completedAt: c?.completedAt ?? null };
         });
+        if (!entraNaConta({
+          date, pessoaDesde, modeloDesde, modeloAtivo: t.active,
+          respondeuAlgo: respondidas.length > 0,
+          tudoNaoSeAplica: scoreItems.length > 0 && scoreItems.every((i) => i.status === "nao-se-aplica"),
+        })) continue;
         const n = scoreItems.filter((i) => i.status !== "pending").length;
         const state = n === 0 ? "none" : n < scoreItems.length ? "partial" : "done";
         // sem checklist obrigatório: só conta se a pessoa de fato começou (ex.: cobrindo alguém)
         if (!p.obrigatorio && state === "none") continue;
+        const unidadeId = unidadeDoChecklist(respondidas, p.unitId);
+        if (unitId && unidadeId !== unitId) continue;
         insts.push({
+          modeloAtivo: t.active,
           userId: p.id,
           userName: p.name,
-          unitId: p.unitId,
-          unitName: p.unitName,
+          unitId: unidadeId,
+          unitName: (unidadeId ? nomesDasUnidades.get(unidadeId) : null) ?? p.unitName,
           typeName: t.name,
           deadlineTime: t.deadlineTime,
           answered: n,
@@ -216,7 +229,7 @@ export async function getAtrasosHoje(organizationId: number, unitId: number | nu
   const insts = await loadInstances(organizationId, today, today, unitId, null);
   const nowMin = minutesIntoChecklistDay(new Date());
   return insts
-    .filter((i) => i.state !== "done" && i.deadlineTime && deadlineMinutes(i.deadlineTime) < nowMin)
+    .filter((i) => i.modeloAtivo && i.state !== "done" && i.deadlineTime && deadlineMinutes(i.deadlineTime) < nowMin)
     .map((i) => ({
       typeName: i.typeName,
       userName: i.userName,
@@ -238,7 +251,7 @@ export async function getPendenciasDoDia(organizationId: number): Promise<Penden
   const insts = await loadInstances(organizationId, today, today, null, null);
   const nowMin = minutesIntoChecklistDay(new Date());
   return insts
-    .filter((i) => i.state !== "done" && i.deadlineTime)
+    .filter((i) => i.modeloAtivo && i.state !== "done" && i.deadlineTime)
     .map((i) => ({ userId: i.userId, typeName: i.typeName, deadlineTime: i.deadlineTime!, minutosParaPrazo: deadlineMinutes(i.deadlineTime!) - nowMin, date: i.date }));
 }
 

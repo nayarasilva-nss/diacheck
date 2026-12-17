@@ -12,7 +12,8 @@ import {
   requisicoes,
   units,
 } from "@/lib/db/schema";
-import { todayISO, getUnmetPrerequisites } from "@/lib/data/checklists";
+import { todayISO, getUnmetPrerequisites, podeResponderTarefa, filtroDeUnidade } from "@/lib/data/checklists";
+import { resolveEffectiveJobFunctionId } from "@/lib/auth/gestor-funcao";
 import { recordAnomaly } from "@/lib/actions/anomalies";
 import { guessSetorFromText } from "@/lib/anomaly-constants";
 import { resolveEffectiveUnitId } from "@/lib/auth/covering-unit";
@@ -82,6 +83,15 @@ export async function setChecklistItemStatus(
   const context = await getItemContext(itemId, checklistTypeId, user.organizationId, user.id);
   if (!context) return { error: "Item não encontrado" };
 
+  const liberado = await podeResponderTarefa(
+    { id: user.id, profile: user.profile, organizationId: user.organizationId, jobFunctionId: await resolveEffectiveJobFunctionId(user) },
+    checklistTypeId,
+    itemId,
+  );
+  if (!liberado) return { error: "Item não encontrado" };
+
+  const effectiveUnitId = await resolveEffectiveUnitId(user);
+
   if (status === "pending") {
     await db
       .update(checklistCompletions)
@@ -91,6 +101,8 @@ export async function setChecklistItemStatus(
           eq(checklistCompletions.itemId, itemId),
           eq(checklistCompletions.userId, user.id),
           eq(checklistCompletions.date, todayISO()),
+          // Só a resposta da unidade em que a pessoa está hoje: quem cobre duas lojas não desfaz a outra.
+          filtroDeUnidade(checklistCompletions.unitId, user.unitId, effectiveUnitId),
         ),
       );
     revalidateChecklistViews();
@@ -102,9 +114,11 @@ export async function setChecklistItemStatus(
   }
 
   const date = todayISO();
-  const effectiveUnitId = await resolveEffectiveUnitId(user);
 
-  const unmetPrerequisites = await getUnmetPrerequisites(checklistTypeId, user.id, date);
+  const unmetPrerequisites = await getUnmetPrerequisites(checklistTypeId, user.id, date, {
+    homeUnitId: user.unitId,
+    effectiveUnitId,
+  });
   if (unmetPrerequisites.length > 0) {
     return {
       error: `Termine primeiro: ${unmetPrerequisites.map((p) => p.name).join(", ")}.`,

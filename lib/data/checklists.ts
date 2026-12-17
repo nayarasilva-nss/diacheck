@@ -1,6 +1,6 @@
 import "server-only";
 import { isGestorProfile } from "@/lib/auth/profile";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
 import { modelosExtrasDe, tarefasDoColaborador, tarefasEscondidasDe } from "@/lib/data/personalizacao";
 import { db } from "@/lib/db";
 import {
@@ -34,7 +34,19 @@ function visibleToViewer(jobFunctionId: number | null, viewer: Viewer) {
   return jobFunctionId === null || jobFunctionId === viewer.jobFunctionId;
 }
 
-function checklistVisibleToViewer(
+/** A resposta de um check pertence à unidade em que a pessoa está hoje? Linhas
+ * antigas (unitId nulo) valem para a unidade de origem. */
+export function respostaDaUnidade(respostaUnitId: number | null, homeUnitId: number | null, effectiveUnitId: number | null) {
+  return (respostaUnitId ?? homeUnitId) === effectiveUnitId;
+}
+
+/** O mesmo critério de respostaDaUnidade, para usar numa consulta. */
+export function filtroDeUnidade(coluna: Parameters<typeof eq>[0], homeUnitId: number | null, effectiveUnitId: number | null): SQL | undefined {
+  if (effectiveUnitId === null) return isNull(coluna);
+  return homeUnitId === effectiveUnitId ? or(eq(coluna, effectiveUnitId), isNull(coluna)) : eq(coluna, effectiveUnitId);
+}
+
+export function checklistVisibleToViewer(
   checklistType: { id: number; jobFunctionId: number | null; assignedUserId: number | null },
   viewer: Viewer & { id: number },
   modelosExtras?: Set<number>,
@@ -77,14 +89,14 @@ function pickByEffectiveUnit<T extends { itemId: number; unitId: number | null }
  * Checklists configurados como pré-requisito (em Gerenciar > Modelos de
  * Checklist) que ainda não estão 100% respondidos por esse usuário nesse
  * dia — ex: "Fechamento" pode exigir "Abertura" e "Meio de Turno"
- * completos primeiro. Não distingue unidade (qualquer completion do dia
- * conta): a cobertura de unidade é o caso raro aqui, e complicar essa
- * checagem por unidade não valeria o ganho.
+ * completos primeiro. Com `unidade`, só conta o que foi respondido na unidade
+ * em que a pessoa está hoje (quem cobre outra loja refaz a abertura lá).
  */
 export async function getUnmetPrerequisites(
   checklistTypeId: number,
   userId: number,
   date: string = todayISO(),
+  unidade?: { homeUnitId: number | null; effectiveUnitId: number | null },
 ) {
   const prereqs = await db
     .select({
@@ -119,6 +131,8 @@ export async function getUnmetPrerequisites(
               inArray(checklistCompletions.itemId, itemIds),
               eq(checklistCompletions.userId, userId),
               eq(checklistCompletions.date, date),
+              // Cobrindo outra unidade: o que foi feito na loja de origem não libera o pré-requisito aqui.
+              unidade ? filtroDeUnidade(checklistCompletions.unitId, unidade.homeUnitId, unidade.effectiveUnitId) : undefined,
             ),
           )
       : [];
@@ -212,7 +226,7 @@ export async function getChecklistsForUser(
     await Promise.all(
       types.map(
         async (t) =>
-          [t.id, await getUnmetPrerequisites(t.id, viewer.id, date)] as const,
+          [t.id, await getUnmetPrerequisites(t.id, viewer.id, date, { homeUnitId: viewer.unitId, effectiveUnitId: viewer.effectiveUnitId })] as const,
       ),
     ),
   );
@@ -295,7 +309,7 @@ export async function getChecklistForUser(
     assignedUserName = assignedUser?.name ?? null;
   }
 
-  const unmetPrerequisites = await getUnmetPrerequisites(checklistType.id, viewer.id, date);
+  const unmetPrerequisites = await getUnmetPrerequisites(checklistType.id, viewer.id, date, { homeUnitId: viewer.unitId, effectiveUnitId: viewer.effectiveUnitId });
 
   return {
     id: checklistType.id,
@@ -399,4 +413,32 @@ export async function getChecklistExportData(
       };
     }),
   };
+}
+
+/**
+ * Esta pessoa pode responder esta tarefa? Mesma regra de visibilidade da tela
+ * (função, atribuição, modelo extra e tarefas escondidas): sem isso, quem
+ * soubesse o ID de um modelo da empresa poderia responder pelo de outra função.
+ */
+export async function podeResponderTarefa(
+  viewer: Viewer & { id: number },
+  checklistTypeId: number,
+  itemId: number,
+) {
+  const [tipo] = await db
+    .select({ id: checklistTypes.id, jobFunctionId: checklistTypes.jobFunctionId, assignedUserId: checklistTypes.assignedUserId })
+    .from(checklistTypes)
+    .where(and(eq(checklistTypes.id, checklistTypeId), eq(checklistTypes.organizationId, viewer.organizationId), eq(checklistTypes.active, true)))
+    .limit(1);
+  if (!tipo) return false;
+  const extras = (await modelosExtrasDe([viewer.id])).get(viewer.id);
+  if (!checklistVisibleToViewer(tipo, viewer, extras)) return false;
+  const [item] = await db
+    .select({ id: checklistTypeItems.id, ownerUserId: checklistTypeItems.ownerUserId })
+    .from(checklistTypeItems)
+    .where(and(eq(checklistTypeItems.id, itemId), eq(checklistTypeItems.checklistTypeId, checklistTypeId)))
+    .limit(1);
+  if (!item) return false;
+  const escondidas = (await tarefasEscondidasDe([viewer.id])).get(viewer.id);
+  return tarefasDoColaborador([item], viewer.id, escondidas).length === 1;
 }

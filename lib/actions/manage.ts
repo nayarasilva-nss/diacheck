@@ -38,6 +38,8 @@ function parseOptionalId(formData: FormData, key: string): number | null {
   return Number.isFinite(value) && value > 0 ? value : null;
 }
 
+import { vinculosForaDaEmpresa } from "@/lib/auth/org-links";
+
 const PROFILES = ["gestor", "gerente", "lider", "rh"] as const;
 
 export async function createUser(
@@ -45,6 +47,7 @@ export async function createUser(
   formData: FormData,
 ): Promise<ActionState> {
   const gestor = await requireGestor();
+  if (!gestor.organizationId) return { error: "Conta sem empresa associada" };
 
   const name = String(formData.get("name") ?? "").trim();
   const username = String(formData.get("username") ?? "")
@@ -63,6 +66,9 @@ export async function createUser(
   ) {
     return { error: "Preencha todos os campos" };
   }
+
+  const foraDaEmpresa = await vinculosForaDaEmpresa(gestor.organizationId, { unitId, jobFunctionId });
+  if (foraDaEmpresa) return { error: foraDaEmpresa };
 
   const existing = await db
     .select({ id: users.id })
@@ -130,6 +136,9 @@ export async function updateUser(
   if (target.profile === "master") {
     return { error: "Não é possível editar esse usuário por aqui" };
   }
+
+  const foraDaEmpresa = await vinculosForaDaEmpresa(gestor.organizationId, { unitId, jobFunctionId });
+  if (foraDaEmpresa) return { error: foraDaEmpresa };
 
   const existing = await db
     .select({ id: users.id })
@@ -356,6 +365,13 @@ export async function createChecklistType(
     return { error: "Preencha o nome, o tipo e as tarefas" };
   }
 
+  const foraDaEmpresa = await vinculosForaDaEmpresa(gestor.organizationId, {
+    jobFunctionId,
+    userIds: assignedUserId ? [assignedUserId] : [],
+    checklistTypeIds: prerequisiteIds,
+  });
+  if (foraDaEmpresa) return { error: foraDaEmpresa };
+
   const [checklistType] = await db
     .insert(checklistTypes)
     .values({ organizationId: gestor.organizationId, name, description, deadlineTime: parseDeadline(formData), type, jobFunctionId, assignedUserId })
@@ -406,6 +422,13 @@ export async function updateChecklistType(
   ) {
     return { error: "Preencha o nome, o tipo e as tarefas" };
   }
+
+  const foraDaEmpresa = await vinculosForaDaEmpresa(gestor.organizationId, {
+    jobFunctionId,
+    userIds: assignedUserId ? [assignedUserId] : [],
+    checklistTypeIds: prerequisiteIds,
+  });
+  if (foraDaEmpresa) return { error: foraDaEmpresa };
 
   const updated = await db
     .update(checklistTypes)
