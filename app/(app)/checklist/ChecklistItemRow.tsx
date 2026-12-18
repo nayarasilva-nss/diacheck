@@ -6,6 +6,9 @@ import { enviarArquivo } from "@/lib/upload-client";
 import { enderecoDoArquivo } from "@/lib/arquivos";
 import { setChecklistItemStatus } from "@/lib/actions/checklist";
 import type { CompletionStatus } from "@/lib/data/checklists";
+import { guessSetorFromText } from "@/lib/anomaly-constants";
+
+type Status = "conforme" | "nao-conforme" | "nao-se-aplica";
 
 type Item = {
   id: number;
@@ -63,174 +66,209 @@ async function compressPhoto(file: File): Promise<File> {
 const STATUS_MARKER: Record<CompletionStatus, string> = {
   conforme: "✓",
   "nao-conforme": "!",
-  "nao-se-aplica": "–",
+  "nao-se-aplica": "",
   pending: "",
 };
 
 export function ChecklistItemRow({
   item,
   checklistTypeId,
+  checklistTypeName,
   organizationId,
   locked,
 }: {
   item: Item;
   checklistTypeId: number;
-  checklistTypeName?: string;
+  checklistTypeName: string;
   // Isola o arquivo no Blob por empresa — ver app/api/upload/route.ts,
   // que valida esse prefixo contra a empresa do usuário autenticado.
   organizationId: number;
-  // Pré-requisitos do checklist ainda não cumpridos — o check fica
-  // desabilitado; o servidor recusaria de qualquer forma.
+  // Pré-requisitos do checklist ainda não cumpridos — os botões ficam
+  // desabilitados; o servidor recusaria de qualquer forma (ver
+  // setChecklistItemStatus), isso só evita o usuário tentar à toa.
   locked?: boolean;
 }) {
-  const [askPhoto, setAskPhoto] = useState(false);
+  const [pendingStatus, setPendingStatus] = useState<Status | null>(null);
+  const [justification, setJustification] = useState(item.justification ?? "");
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  // Resposta mostrada na hora, antes do servidor confirmar; volta ao valor
-  // real se der erro.
-  const [shown, setShown] = useState<CompletionStatus | null>(null);
-  const status = shown ?? item.status;
-  const done = status !== "pending";
 
-  function send(next: "conforme" | "nao-se-aplica" | "pending", photoUrl: string | null) {
+  function openForm(status: Status) {
+    setJustification(status === "nao-conforme" ? (item.justification ?? "") : "");
+    setPhotoFile(null);
+    setError(null);
+    setPendingStatus(status);
+  }
+
+  function handleStatusClick(status: Status) {
+    setError(null);
+    // Tocar de novo no que já está marcado desfaz (volta a ficar em branco);
+    // no "Não conforme" abre a edição da justificativa.
+    if (item.status === status) {
+      if (status === "nao-conforme") openForm(status);
+      else submit("pending", "", null);
+      return;
+    }
+    // N/A não pede foto (o servidor também dispensa).
+    if ((item.requiresPhoto && status !== "nao-se-aplica") || status === "nao-conforme") {
+      openForm(status);
+      return;
+    }
+    submit(status, "", null);
+  }
+
+  function submit(status: Status | "pending", justificationValue: string, photoUrl: string | null) {
     const fd = new FormData();
     fd.set("itemId", String(item.id));
     fd.set("checklistTypeId", String(checklistTypeId));
-    fd.set("status", next);
+    fd.set("status", status);
+    if (justificationValue) fd.set("justification", justificationValue);
     if (photoUrl) fd.set("photoUrl", photoUrl);
-    setShown(next);
     startTransition(async () => {
       const result = await setChecklistItemStatus(undefined, fd);
       if (result?.error) {
         setError(result.error);
-        setShown(null);
       } else {
+        setPendingStatus(null);
         setError(null);
-        setAskPhoto(false);
-        setShown(null);
       }
     });
   }
 
-  function toggle() {
-    setError(null);
-    if (done && status !== "nao-conforme" && status !== "nao-se-aplica") {
-      send("pending", null);
-      return;
-    }
-    if (item.requiresPhoto) {
-      setPhotoFile(null);
-      setAskPhoto((v) => !v);
-      return;
-    }
-    send("conforme", null);
-  }
-
-  async function handleSubmitPhoto(event: React.FormEvent) {
+  async function handleSubmitForm(event: React.FormEvent) {
     event.preventDefault();
-    if (!photoFile) {
-      setError("Essa tarefa exige uma foto de evidência");
+    if (!pendingStatus) return;
+
+    if (pendingStatus === "nao-conforme" && !justification.trim()) {
+      setError("Justificativa é obrigatória");
       return;
     }
-    setUploading(true);
-    setError(null);
-    try {
-      const compressed = await compressPhoto(photoFile);
-      if (compressed.size > 10 * 1024 * 1024) {
-        setUploading(false);
-        setError("Essa foto tem mais de 10MB mesmo depois de compactada — tente uma foto com menos resolução.");
+
+    let photoUrl: string | null = item.photoUrl;
+    if (item.requiresPhoto && pendingStatus !== "nao-se-aplica") {
+      if (!photoFile) {
+        setError("Essa tarefa exige uma foto de evidência");
         return;
       }
-      const url = await enviarArquivo(
-        `org-${organizationId}/evidencias/${checklistTypeId}-${item.id}-${Date.now()}-${compressed.name}`,
-        compressed,
-      );
+      setUploading(true);
+      setError(null);
+      try {
+        const compressed = await compressPhoto(photoFile);
+        if (compressed.size > 10 * 1024 * 1024) {
+          setUploading(false);
+          setError("Essa foto tem mais de 10MB mesmo depois de compactada — tente uma foto com menos resolução.");
+          return;
+        }
+        photoUrl = await enviarArquivo(
+          `org-${organizationId}/evidencias/${checklistTypeId}-${item.id}-${Date.now()}-${compressed.name}`,
+          compressed,
+        );
+      } catch (err) {
+        setUploading(false);
+        console.error("Falha ao enviar foto de evidência:", err);
+        const detail = err instanceof Error ? err.message : "";
+        const amigavel = detail.includes("Não autenticado")
+          ? "Sua sessão expirou — atualize a página e tente de novo."
+          : detail.includes("exceeds")
+            ? "A foto é grande demais pra esse limite."
+            : detail || "Verifique sua conexão e tente de novo.";
+        setError(`Falha ao enviar a foto: ${amigavel}`);
+        return;
+      }
       setUploading(false);
-      send("conforme", url);
-    } catch (err) {
-      setUploading(false);
-      console.error("Falha ao enviar foto de evidência:", err);
-      const detail = err instanceof Error ? err.message : "";
-      const amigavel = detail.includes("Não autenticado")
-        ? "Sua sessão expirou — atualize a página e tente de novo."
-        : detail.includes("exceeds")
-          ? "A foto é grande demais pra esse limite."
-          : detail || "Verifique sua conexão e tente de novo.";
-      setError(`Falha ao enviar a foto: ${amigavel}`);
     }
+
+    submit(pendingStatus, justification, photoUrl);
   }
 
   const busy = isPending || uploading || locked;
 
   return (
-    <div className={`checklist-item ${STATUS_CLASS[status]}`}>
+    <div className={`checklist-item ${STATUS_CLASS[item.status]}`}>
       <div className="item-marker-row">
-        <button
-          type="button"
-          className="item-check"
-          role="checkbox"
-          aria-checked={done}
-          aria-label={item.label}
-          onClick={toggle}
-          disabled={busy}
-        >
-          <span className={`item-marker ${status}`}>{STATUS_MARKER[status]}</span>
-        </button>
-        <span className={`item-text${done && status !== "nao-se-aplica" ? " feito" : ""}`}>{item.label}</span>
+        <span className={`item-marker ${item.status}`}>{STATUS_MARKER[item.status]}</span>
+        <span className="item-text">{item.label}</span>
         {item.requiresPhoto && <span className="requires-photo-badge">Foto obrigatória</span>}
         {item.requiresShiftLog && <span className="requires-photo-badge">Exige diário de bordo enviado</span>}
         {item.requiresRequisicao && <span className="requires-photo-badge">Exige requisição de insumos enviada</span>}
         {item.requiresContagem && (
           <Link href="/contagem" className="requires-photo-badge">Exige a contagem do estoque da semana no ERP</Link>
         )}
+      </div>
+
+      <div className="item-button-row">
         <button
           type="button"
-          className="item-na"
-          aria-pressed={status === "nao-se-aplica"}
-          aria-label={`Não se aplica a mim hoje: ${item.label}`}
+          className={`btn-status btn-status-conforme ${item.status === "conforme" ? "active" : ""}`}
+          aria-pressed={item.status === "conforme"}
+          onClick={() => handleStatusClick("conforme")}
+          disabled={busy}
+        >
+          Conforme
+        </button>
+        <button
+          type="button"
+          className={`btn-status btn-status-nao-conforme ${item.status === "nao-conforme" ? "active" : ""}`}
+          aria-pressed={item.status === "nao-conforme"}
+          onClick={() => handleStatusClick("nao-conforme")}
+          disabled={busy}
+        >
+          Não conforme
+        </button>
+        <button
+          type="button"
+          className={`btn-status btn-status-nao-se-aplica ${item.status === "nao-se-aplica" ? "active" : ""}`}
+          aria-pressed={item.status === "nao-se-aplica"}
           title="Não se aplica a mim hoje"
-          onClick={() => {
-            setError(null);
-            setAskPhoto(false);
-            send(status === "nao-se-aplica" ? "pending" : "nao-se-aplica", null);
-          }}
+          onClick={() => handleStatusClick("nao-se-aplica")}
           disabled={busy}
         >
           N/A
         </button>
       </div>
 
-      {askPhoto && (
-        <form className="justification-form" onSubmit={handleSubmitPhoto}>
-          <input
-            type="file"
-            accept="image/*"
-            capture="environment"
-            onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
-          />
+      {pendingStatus && (
+        <form className="justification-form" onSubmit={handleSubmitForm}>
+          {pendingStatus === "nao-conforme" && (
+            <textarea
+              value={justification}
+              onChange={(e) => setJustification(e.target.value)}
+              placeholder="Motivo da não conformidade"
+              required
+            />
+          )}
+          {item.requiresPhoto && (
+            <input type="file" accept="image/*" capture="environment" onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)} />
+          )}
+          {pendingStatus === "nao-conforme" && (
+            <div className="anomaly-notice">
+              Ao salvar, uma anomalia de <strong>Operacional</strong> será aberta em{" "}
+              <strong>{guessSetorFromText(checklistTypeName)}</strong> com este texto.
+            </div>
+          )}
           {error && <p className="login-error">{error}</p>}
           <div className="justification-form-buttons">
-            <button type="button" className="btn-cancel" onClick={() => setAskPhoto(false)}>
+            <button type="button" className="btn-cancel" onClick={() => setPendingStatus(null)}>
               Cancelar
             </button>
             <button className="btn-save" type="submit" disabled={busy}>
-              {uploading ? "Enviando foto..." : "Concluir"}
+              {uploading ? "Enviando foto..." : "Salvar"}
             </button>
           </div>
         </form>
       )}
 
-      {!askPhoto && error && <p className="login-error">{error}</p>}
+      {!pendingStatus && error && <p className="login-error">{error}</p>}
 
-      {status === "nao-conforme" && item.justification && (
+      {!pendingStatus && item.status === "nao-conforme" && item.justification && (
         <div className="justification-box">
           <strong>Justificativa:</strong> {item.justification}
         </div>
       )}
 
-      {item.photoUrl && (
+      {!pendingStatus && item.photoUrl && (
         <div className="justification-box">
           <strong>Evidência:</strong>{" "}
           <a href={enderecoDoArquivo(item.photoUrl)} target="_blank" rel="noopener noreferrer">

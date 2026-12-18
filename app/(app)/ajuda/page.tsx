@@ -91,8 +91,9 @@ const DIA: Secao = {
       onde: { href: "/checklist", label: "Abrir Checklists" },
       passos: [
         "Abra Checklists, escolha Diário ou Semanal e toque na lista.",
-        "Toque no círculo quando terminar a tarefa. Marcou errado? Toque de novo para desmarcar.",
-        "Foto obrigatória: toque no círculo, tire a foto na hora e toque em Concluir.",
+        "Em cada tarefa, toque em Conforme quando ela estiver feita e certa. Marcou errado? Toque de novo no mesmo botão para desmarcar.",
+        "Não conforme: use quando a tarefa não está como deveria. Escreva o motivo e toque em Salvar. O app abre uma anomalia sozinho, com o seu texto, e o gestor vê em Anomalias. Para corrigir o motivo, toque de novo em Não conforme.",
+        "Foto obrigatória: toque em Conforme (ou Não conforme), tire a foto na hora e toque em Salvar.",
         "As fotos ficam protegidas: só abrem para quem está logado na sua empresa. Se uma foto não abrir, entre de novo no sistema.",
         "N/A: use quando a tarefa não é sua responsabilidade naquele dia. Ela sai da conta: não soma nem desconta, e um checklist inteiro em N/A não entra na conta do dia. Não use para tarefa que você só não conseguiu fazer.",
         "Tarefa conferida pelo app: antes de marcar, envie o diário de bordo, a requisição de insumos ou faça a contagem do estoque, conforme o aviso na tarefa.",
